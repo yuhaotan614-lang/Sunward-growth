@@ -1,0 +1,2875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>治愈之旅</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+:root{
+  /* ── Healing Glassmorphism Palette ── */
+  --p:#D4856A;          /* warm terracotta-orange */
+  --p2:#B8664E;         /* deeper warm earth */
+  --p3:#E8A48D;         /* soft blush-orange */
+  --pa:rgba(212,133,106,0.18); /* primary-alpha: airy tint */
+  --ph:rgba(255,248,244,0.55); /* primary-hint: glass warm */
+
+  /* aliases still in use */
+  --green-dark:var(--p);--green-mid:var(--p2);
+  --green-hint:var(--ph);
+  --red:var(--p);--orange:var(--p2);
+  --border:rgba(220,190,175,0.45);
+
+  /* Deep-light fusion text */
+  --text-primary:#2A1F1A;
+  --text-secondary:#5C4438;
+  --text-muted:#9C7B6E;
+
+  /* Glass surfaces */
+  --glass-bg:rgba(255,251,247,0.58);
+  --glass-bg-strong:rgba(255,251,247,0.75);
+  --glass-border:rgba(255,235,220,0.55);
+  --glass-shadow:0 8px 32px rgba(180,100,70,0.10), 0 2px 8px rgba(180,100,70,0.06);
+  --glass-inner:inset 0 1px 0 rgba(255,255,255,0.7);
+
+  --r:24px;--rs:18px;
+  --sab:env(safe-area-inset-bottom,0px);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+
+/* ── 移动端性能优化 ── */
+/* 开启硬件加速，所有动画走 GPU 合成层 */
+#app, .page, .bnav, .topbar, .mo, .ms, .drawer {
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+/* 滚动容器开启原生惯性滚动 */
+.page, .ms, .drawer-body, .ob-body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+/* 减少不必要的重绘区域 */
+.card, .topbar, .bnav {
+  contain: layout style;
+}
+
+/* Aurora background */
+html,body{
+  height:100%;
+  font-family:'Noto Sans SC',sans-serif;
+  color:var(--text-primary);
+  overflow:hidden;
+  background:#F7EDE5;
+}
+
+/* Animated aurora layer */
+body::before{
+  content:'';
+  position:fixed;
+  inset:-50%;
+  width:200%;height:200%;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 20%, rgba(255,212,184,0.65) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 80% 15%, rgba(240,212,238,0.55) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 45% at 60% 80%, rgba(200,223,240,0.50) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 55% at 10% 75%, rgba(212,237,216,0.45) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 80% at 50% 50%, rgba(255,245,232,0.85) 0%, transparent 70%);
+  /* 性能优化：提升到独立合成层，避免每帧重绘页面内容 */
+  will-change: transform;
+  transform: translateZ(0);
+  animation:aurora-drift 30s ease-in-out infinite alternate;
+  z-index:0;
+  pointer-events:none;
+}
+
+@keyframes aurora-drift{
+  0%  { transform: translateZ(0) translate(0,0) }
+  50% { transform: translateZ(0) translate(1.5%,-1%) }
+  100%{ transform: translateZ(0) translate(-1%,1.5%) }
+}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:430px;margin:0 auto;background:transparent;position:relative;z-index:1;border-left:1px solid rgba(220,190,175,0.25);border-right:1px solid rgba(220,190,175,0.25);overflow:hidden}
+
+/* TOPBAR */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 14px;
+  background:var(--glass-bg-strong);
+  backdrop-filter:blur(10px) saturate(1.3);
+  -webkit-backdrop-filter:blur(10px) saturate(1.3);
+  z-index:10;flex-shrink:0;
+  border-bottom:1px solid var(--glass-border);
+  box-shadow:var(--glass-inner), 0 2px 12px rgba(180,100,70,0.06);
+}
+.av{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg, var(--p3), var(--p));
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#fff;cursor:pointer;flex-shrink:0;
+  box-shadow:0 2px 8px rgba(212,133,106,0.35), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.ttl{font-size:16px;font-weight:600;color:var(--p);letter-spacing:.5px;font-family:'Noto Serif SC',serif}
+.bell{width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:var(--text-muted)}
+
+/* PAGES */
+.pages{flex:1;overflow:hidden;position:relative;min-height:0}
+.page{
+  position:absolute;inset:0;overflow-y:auto;
+  padding-bottom:calc(84px + var(--sab));
+  opacity:0;pointer-events:none;
+  transform:translateY(6px) translateZ(0);
+  transition:opacity .18s,transform .18s;
+  background:transparent;
+}
+.page.active{opacity:1;pointer-events:all;transform:translateY(0) translateZ(0)}
+.page::-webkit-scrollbar{display:none}
+
+/* BOTTOM NAV — floating pill, anchored to #app bottom */
+.bnav{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:10px 16px calc(12px + var(--sab));
+  z-index:20;
+  background:transparent;
+  pointer-events:none;
+}
+.bnav-pill{
+  display:flex;align-items:center;gap:2px;
+  background:var(--glass-bg-strong);
+  backdrop-filter:blur(20px) saturate(1.6);
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);
+  border:1px solid var(--glass-border);
+  border-radius:99px;
+  padding:5px;
+  box-shadow:0 8px 28px rgba(180,100,70,0.16), 0 2px 8px rgba(180,100,70,0.08), inset 0 1px 0 rgba(255,255,255,0.80);
+  pointer-events:all;
+}
+.ni{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;
+  padding:8px 16px;
+  border-radius:99px;
+  transition:all .25s cubic-bezier(.4,0,.2,1);
+}
+.ni svg{width:18px;height:18px;stroke:var(--text-muted);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:all .25s}
+.ni span{font-size:10px;color:var(--text-muted);transition:all .25s;font-weight:500;line-height:1}
+.ni.active{
+  background:linear-gradient(135deg, var(--p3) 0%, var(--p) 100%);
+  box-shadow:0 3px 12px rgba(212,133,106,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  padding:10px 20px;
+}
+.ni.active svg{stroke:#fff;filter:drop-shadow(0 1px 3px rgba(150,60,30,0.25))}
+.ni.active span{color:#fff;font-weight:700}
+
+/* CARDS */
+.card{
+  background:var(--glass-bg);
+  backdrop-filter:blur(8px) saturate(1.3);
+  -webkit-backdrop-filter:blur(8px) saturate(1.3);
+  border-radius:var(--r);
+  padding:20px;
+  margin:0 16px 14px;
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow), var(--glass-inner);
+}
+.ctitle{
+  font-size:11px;font-weight:600;color:var(--text-muted);
+  display:flex;align-items:center;gap:5px;margin-bottom:14px;
+  text-transform:uppercase;letter-spacing:.8px;opacity:.85;
+}
+
+/* BUTTONS */
+.bp{
+  background:linear-gradient(135deg, var(--p3) 0%, var(--p) 60%, var(--p2) 100%);
+  color:#fff;border:none;border-radius:14px;
+  padding:13px 22px;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:inherit;
+  box-shadow:0 4px 16px rgba(212,133,106,0.30), inset 0 1px 0 rgba(255,255,255,0.25);
+  transition:all .18s;
+}
+.bp:active{opacity:.85;transform:scale(0.98)}
+.bp:disabled{opacity:.4;cursor:default;box-shadow:none}
+.bo{
+  background:rgba(255,248,244,0.55);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  color:var(--p);
+  border:1.5px solid rgba(212,133,106,0.35);
+  border-radius:14px;padding:11px 18px;font-size:13px;font-weight:600;
+  cursor:pointer;font-family:inherit;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.6);
+}
+.bsm{padding:8px 16px;font-size:12px;border-radius:20px}
+
+/* INPUTS */
+.inp{
+  width:100%;
+  background:rgba(255,250,246,0.65);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border:1.5px solid rgba(212,133,106,0.22);
+  border-radius:14px;padding:13px 16px;font-size:14px;color:var(--text-primary);
+  font-family:inherit;outline:none;
+  transition:all .22s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.8), 0 2px 8px rgba(180,100,70,0.05);
+}
+.inp:focus{
+  border-color:rgba(212,133,106,0.55);
+  background:rgba(255,252,248,0.85);
+  box-shadow:0 0 0 3px rgba(212,133,106,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+}
+.inp::placeholder{color:var(--text-muted);opacity:.65}
+
+/* PROGRESS */
+.pw{height:6px;background:rgba(212,133,106,0.12);border-radius:99px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,0.04)}
+.pb{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.pg{background:linear-gradient(90deg, var(--p3), var(--p))}
+.pr{background:linear-gradient(90deg, var(--p3), var(--p))}
+.po{background:linear-gradient(90deg, var(--p), var(--p2))}
+
+/* MODALS */
+.mo{
+  position:fixed;inset:0;
+  background:rgba(40,20,12,0.30);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+  z-index:200;display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .28s;
+}
+.mo.open{opacity:1;pointer-events:all}
+.ms{
+  background:var(--glass-bg-strong);
+  backdrop-filter:blur(8px) saturate(1.4);
+  -webkit-backdrop-filter:blur(8px) saturate(1.4);
+  border-radius:28px 28px 0 0;
+  width:100%;max-width:430px;
+  padding:20px 20px calc(20px + var(--sab));
+  transform:translateY(100%);
+  transition:transform .34s cubic-bezier(.4,0,.2,1);
+  max-height:92vh;overflow-y:auto;flex-shrink:0;
+  border-top:1px solid var(--glass-border);
+  box-shadow:0 -8px 40px rgba(180,100,70,0.12), var(--glass-inner);
+}
+.ms::-webkit-scrollbar{display:none}
+.mo.open .ms{transform:none}
+.mh{width:36px;height:3px;background:rgba(212,133,106,0.30);border-radius:2px;margin:0 auto 20px}
+.mtitle{font-size:17px;font-weight:700;margin-bottom:16px;text-align:center;color:var(--text-primary);font-family:'Noto Serif SC',serif}
+
+/* DRAWER (side panel) */
+.drawer-overlay{
+  position:fixed;inset:0;
+  background:rgba(40,20,12,0.28);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+  z-index:300;opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.drawer-overlay.open{opacity:1;pointer-events:all}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:88%;max-width:360px;
+  background:var(--glass-bg-strong);
+  backdrop-filter:blur(8px) saturate(1.4);
+  -webkit-backdrop-filter:blur(8px) saturate(1.4);
+  z-index:301;transform:translateX(100%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;padding-bottom:var(--sab);
+  border-left:1px solid var(--glass-border);
+  box-shadow:-8px 0 40px rgba(180,100,70,0.10);
+}
+.drawer.open{transform:none}
+.drawer-head{
+  display:flex;align-items:center;gap:12px;
+  padding:22px 20px 14px;
+  border-bottom:1px solid var(--glass-border);flex-shrink:0;
+}
+.drawer-title{font-size:16px;font-weight:700;flex:1;font-family:'Noto Serif SC',serif}
+.drawer-close{
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(212,133,106,0.12);
+  border:1px solid rgba(212,133,106,0.22);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:var(--text-secondary);font-family:inherit;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.drawer-body{flex:1;overflow-y:auto;padding:14px 16px}
+.drawer-body::-webkit-scrollbar{display:none}
+.sport-search{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(255,248,244,0.60);
+  backdrop-filter:blur(8px);
+  border:1px solid var(--glass-border);
+  border-radius:14px;padding:10px 14px;margin-bottom:14px;
+}
+.sport-search input{flex:1;background:none;border:none;outline:none;font-size:14px;font-family:inherit;color:var(--text-primary)}
+.sport-search input::placeholder{color:var(--text-muted);opacity:.65}
+.sli{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:16px;cursor:pointer;transition:background .18s}
+.sli:active,.sli.sel{background:rgba(212,133,106,0.10)}
+.sli-icon{font-size:22px;width:32px;text-align:center;flex-shrink:0}
+.sli-name{font-size:14px;font-weight:500;flex:1}
+.sli-sub{font-size:11px;color:var(--text-muted)}
+.sli-chk{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.sli-chk.on{background:var(--p);border-color:var(--p);box-shadow:0 2px 6px rgba(212,133,106,0.35)}
+.sli-chk svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* FORM GROUP */
+.fg{margin-bottom:16px}
+.fl{font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:7px;display:block;letter-spacing:.2px}
+
+/* TABS */
+.tabs{display:flex;gap:8px}
+.tab{
+  padding:9px 18px;border-radius:22px;font-size:13px;font-weight:600;
+  border:none;cursor:pointer;font-family:inherit;transition:all .22s;white-space:nowrap;
+}
+.tab.on{
+  background:linear-gradient(135deg, var(--p3), var(--p));
+  color:#fff;
+  box-shadow:0 3px 12px rgba(212,133,106,0.28), inset 0 1px 0 rgba(255,255,255,0.22);
+}
+.tab:not(.on){
+  background:rgba(255,248,244,0.60);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  color:var(--text-secondary);
+  border:1px solid var(--glass-border);
+}
+
+/* WATER PILLS */
+.wpills{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wpill{
+  width:44px;height:44px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .22s;flex-shrink:0;
+}
+.wpill.on{
+  background:rgba(212,133,106,0.20);
+  border:1px solid rgba(212,133,106,0.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), 0 2px 6px rgba(212,133,106,0.15);
+}
+.wpill:not(.on){
+  background:rgba(255,248,244,0.45);
+  border:1px solid rgba(220,190,175,0.30);
+  opacity:.55;
+}
+.wpill svg{width:20px;height:20px}
+
+/* STEP RING */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;padding:20px 16px 8px}
+.ring-center{position:relative;display:flex;align-items:center;justify-content:center}
+.ring-inner{position:absolute;text-align:center;pointer-events:none}
+
+/* TOAST */
+.toast{
+  position:fixed;top:68px;left:50%;
+  transform:translateX(-50%) translateY(-10px);
+  background:var(--glass-bg-strong);
+  backdrop-filter:blur(8px) saturate(1.3);
+  -webkit-backdrop-filter:blur(8px) saturate(1.3);
+  color:var(--p);
+  padding:10px 22px;border-radius:20px;
+  font-size:13px;font-weight:600;
+  z-index:999;opacity:0;
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center;
+  border:1px solid var(--glass-border);
+  box-shadow:0 8px 24px rgba(180,100,70,0.14), var(--glass-inner);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* CONFETTI / WATER ACHIEVEMENT */
+@keyframes confetti-fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+.confetti-piece{position:fixed;width:10px;height:10px;border-radius:50%;animation:confetti-fall 2s ease-in forwards;pointer-events:none;z-index:9999}
+
+/* ONBOARDING */
+#ob{
+  position:fixed;inset:0;
+  background:rgba(252,246,240,0.88);
+  backdrop-filter:blur(10px) saturate(1.3);
+  -webkit-backdrop-filter:blur(10px) saturate(1.3);
+  z-index:500;display:flex;flex-direction:column;
+  max-width:430px;margin:0 auto;padding-bottom:var(--sab);
+}
+#ob.hide{display:none}
+.ob-prog{display:flex;gap:6px;padding:18px 20px 0}
+.ob-dot{
+  height:4px;flex:1;border-radius:2px;
+  background:rgba(212,133,106,0.18);
+  transition:background .3s;
+}
+.ob-dot.on{background:linear-gradient(90deg, var(--p3), var(--p))}
+.ob-body{flex:1;overflow-y:auto;padding:28px 20px 110px}
+.ob-body::-webkit-scrollbar{display:none}
+.ob-step{display:none}
+.ob-step.active{display:block}
+.ob-h{font-size:24px;font-weight:700;color:var(--p);margin-bottom:8px;font-family:'Noto Serif SC',serif;line-height:1.3}
+.ob-sub{font-size:14px;color:var(--text-muted);margin-bottom:24px;line-height:1.6}
+.ob-foot{
+  position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;
+  padding:16px 20px calc(16px + var(--sab));
+  background:rgba(252,246,240,0.85);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-top:1px solid var(--glass-border);
+  display:flex;gap:10px;
+}
+.genbtn{
+  flex:1;padding:14px;
+  border:1.5px solid rgba(212,133,106,0.28);
+  border-radius:16px;text-align:center;cursor:pointer;
+  font-size:14px;font-weight:600;color:var(--text-secondary);
+  background:rgba(255,248,244,0.60);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  transition:all .22s;font-family:inherit;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.genbtn.on{
+  border-color:var(--p);color:var(--p);
+  background:rgba(212,133,106,0.12);
+  box-shadow:0 2px 8px rgba(212,133,106,0.18), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.opt-item{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,250,246,0.65);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border:1.5px solid rgba(212,133,106,0.20);
+  border-radius:18px;padding:14px 16px;cursor:pointer;margin-bottom:10px;
+  transition:all .22s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.opt-item.on{
+  border-color:var(--p);
+  background:rgba(212,133,106,0.10);
+  box-shadow:0 3px 12px rgba(212,133,106,0.14), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.wo-opts{display:flex;gap:10px}
+.wo-opt{
+  flex:1;
+  border:1.5px solid rgba(212,133,106,0.22);
+  border-radius:18px;padding:16px;text-align:center;cursor:pointer;
+  background:rgba(255,250,246,0.65);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  transition:all .22s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.wo-opt.on{
+  border-color:var(--p);
+  background:rgba(212,133,106,0.10);
+  box-shadow:0 3px 12px rgba(212,133,106,0.14), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+
+/* WEIGHT PAGE */
+.wh-hero{text-align:center;padding:28px 16px 16px}
+.wh-num{font-size:52px;font-weight:700;color:var(--p);line-height:1;font-family:'Noto Serif SC',serif;text-shadow:0 2px 12px rgba(212,133,106,0.18)}
+.wh-drop{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(212,133,106,0.12);
+  backdrop-filter:blur(8px);
+  border:1px solid rgba(212,133,106,0.22);
+  border-radius:20px;padding:6px 16px;
+  font-size:12px;color:var(--p2);font-weight:600;margin-top:12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.6);
+}
+.wh-time-row{display:flex;gap:8px;margin-bottom:14px}
+
+/* FORMULA BOX */
+.formula-box{
+  background:rgba(255,248,244,0.55);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--glass-border);
+  border-radius:16px;padding:16px;margin-bottom:12px;
+  font-size:12px;color:var(--text-secondary);line-height:1.9;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.formula-box strong{color:var(--p)}
+.formula-line{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+.formula-val{font-weight:700;color:var(--text-primary)}
+
+/* EXERCISE PAGE */
+.ex-head{padding:18px 16px 10px}
+.ex-cats{display:flex;gap:10px;padding:0 16px 18px;justify-content:center}
+.ex-cat{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:16px 14px;
+  background:rgba(255,250,246,0.60);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-radius:20px;cursor:pointer;
+  border:1.5px solid rgba(212,133,106,0.20);
+  flex:1;max-width:120px;transition:all .22s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.ex-cat.on{
+  background:rgba(212,133,106,0.12);
+  border-color:var(--p);
+  box-shadow:0 4px 14px rgba(212,133,106,0.18), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.ex-cat .cat-icon{font-size:22px}
+.ex-cat .cat-name{font-size:11px;font-weight:600;color:var(--text-muted)}
+.ex-cat.on .cat-name{color:var(--p)}
+.week-bars{display:flex;gap:6px;align-items:flex-end;height:56px}
+.wb-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.wb{
+  width:100%;border-radius:6px;
+  background:rgba(212,133,106,0.18);
+  min-height:4px;transition:height .5s cubic-bezier(.4,0,.2,1);
+}
+.wb.today{background:linear-gradient(180deg, var(--p3), var(--p));box-shadow:0 2px 8px rgba(212,133,106,0.28)}
+
+/* DIET PAGE */
+.meal-sect{margin:0 16px 14px}
+.meal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.meal-ttl{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.meal-kcal-tag{
+  font-size:11px;
+  background:rgba(212,133,106,0.12);
+  color:var(--p2);padding:3px 10px;border-radius:20px;
+  border:1px solid rgba(212,133,106,0.18);
+}
+.meal-card{
+  background:rgba(255,250,246,0.60);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-radius:var(--rs);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-inner);
+}
+.meal-empty{padding:22px;text-align:center;color:var(--text-muted);font-size:12px}
+.meal-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(220,190,175,0.30)}
+.meal-item:last-child{border-bottom:none}
+.meal-emoji{
+  width:40px;height:40px;border-radius:12px;
+  background:rgba(212,133,106,0.10);
+  border:1px solid rgba(212,133,106,0.15);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+.meal-info{flex:1;min-width:0}
+.meal-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+
+/* MISC */
+.tag-badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 12px;border-radius:20px}
+.tag-warn{background:rgba(212,133,106,0.12);color:var(--p2);border:1px solid rgba(212,133,106,0.18)}
+.tag-ok{background:rgba(180,200,160,0.15);color:#7A9A6A}
+.tag-over{background:rgba(212,133,106,0.20);color:var(--p)}
+.row{display:flex;align-items:center;gap:8px}
+.sep{flex:1}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepbtn{
+  width:32px;height:32px;border-radius:10px;
+  background:rgba(212,133,106,0.12);
+  border:1px solid rgba(212,133,106,0.22);
+  font-size:18px;cursor:pointer;color:var(--p);font-weight:700;
+  display:flex;align-items:center;justify-content:center;font-family:inherit;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.6);
+  transition:all .18s;
+}
+.stepbtn:active{transform:scale(0.93)}
+input[type=range]{
+  width:100%;-webkit-appearance:none;height:6px;border-radius:99px;
+  background:rgba(212,133,106,0.15);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(135deg, var(--p3), var(--p));
+  box-shadow:0 2px 8px rgba(212,133,106,0.35);
+  border:2px solid #fff;cursor:pointer;
+}
+.ai-banner{
+  margin:4px 16px 16px;
+  background:linear-gradient(135deg, rgba(232,164,141,0.80) 0%, rgba(212,133,106,0.75) 50%, rgba(184,102,78,0.72) 100%);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-radius:var(--r);padding:18px;cursor:pointer;
+  border:1px solid rgba(232,164,141,0.45);
+  box-shadow:0 6px 24px rgba(212,133,106,0.22), inset 0 1px 0 rgba(255,255,255,0.20);
+}
+.ai-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ai-cam{
+  width:46px;height:46px;border-radius:50%;
+  background:rgba(255,255,255,0.18);
+  border:1px solid rgba(255,255,255,0.28);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.ai-cam svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.loading-dots::after{content:'';animation:ld 1.2s steps(4,end) infinite}
+@keyframes ld{0%,20%{content:'.'}40%{content:'..'}60%{content:'...'}80%,100%{content:''}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- ONBOARDING -->
+<div id="ob">
+  <div class="ob-prog">
+    <div class="ob-dot on" id="od0"></div><div class="ob-dot" id="od1"></div>
+    <div class="ob-dot" id="od2"></div>
+  </div>
+  <div class="ob-body">
+    <div class="ob-step active" id="os0">
+      <div class="ob-h">欢迎开始治愈之旅 🌿</div>
+      <p class="ob-sub">完善基本信息，帮助精准计算热量</p>
+      <div class="fg"><label class="fl">姓名</label><input class="inp" id="ob-name" placeholder="请输入姓名"></div>
+      <div class="fg"><label class="fl">性别</label>
+        <div style="display:flex;gap:10px">
+          <button class="genbtn on" data-g="male" onclick="selGender('male')">♂ 男</button>
+          <button class="genbtn" data-g="female" onclick="selGender('female')">♀ 女</button>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">年龄</label><input class="inp" id="ob-age" type="number" placeholder="岁" min="10" max="100"></div>
+      <div class="fg"><label class="fl">身高 (cm)</label><input class="inp" id="ob-height" type="number" placeholder="cm"></div>
+      <div class="fg"><label class="fl">初始体重 (kg)</label><p style="font-size:11px;color:var(--text-muted);margin-bottom:6px">仅用于计算 BMR/TDEE，不会计入体重记录</p><input class="inp" id="ob-weight" type="number" placeholder="kg" step="0.1"></div>
+    </div>
+    <div class="ob-step" id="os1">
+      <div class="ob-h">设定目标体重</div>
+      <p class="ob-sub">可选填，用于计算减重进度</p>
+      <div class="fg"><label class="fl">目标体重 (kg)</label><input class="inp" id="ob-gw" type="number" placeholder="可选，kg" step="0.1"></div>
+    </div>
+    <div class="ob-step" id="os2">
+      <div class="ob-h">最后一步</div>
+      <p class="ob-sub">设置喝水目标与 AI 识别 Key</p>
+      <div class="fg"><label class="fl">每日喝水目标</label>
+        <div class="wo-opts" id="ob-water-opts">
+          <div class="wo-opt on" data-ml="2000" onclick="selWater(this,'2000')"><div style="font-size:18px;font-weight:800">2000</div><div style="font-size:11px;color:var(--text-muted)">ml</div></div>
+          <div class="wo-opt" data-ml="2500" onclick="selWater(this,'2500')"><div style="font-size:18px;font-weight:800">2500</div><div style="font-size:11px;color:var(--text-muted)">ml</div></div>
+          <div class="wo-opt" data-ml="3000" onclick="selWater(this,'3000')"><div style="font-size:18px;font-weight:800">3000</div><div style="font-size:11px;color:var(--text-muted)">ml</div></div>
+        </div>
+      </div>
+      <div class="fg" style="margin-top:18px"><label class="fl">方舟 API Key（AI 拍照识别，可选）</label>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">调用 doubao-1-5-vision-pro-32k，不填则手动录入</p>
+        <input class="inp" id="ob-apikey" type="password" placeholder="请输入 API Key">
+      </div>
+    </div>
+  </div>
+  <div class="ob-foot">
+    <button class="bo" id="ob-back" onclick="obBack()" style="display:none;padding:13px 20px">返回</button>
+    <button class="bp" style="flex:1;padding:13px" id="ob-next" onclick="obNext()">下一步</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="av" id="app-av" onclick="openProfile()">U</div>
+    <div class="ttl" id="app-ttl">治愈之旅</div>
+    <div class="bell" onclick="showToast('暂无新通知')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </div>
+  </div>
+
+  <div class="pages">
+    <!-- ══ HOME PAGE ══ -->
+    <div class="page active" id="pg-home">
+
+      <!-- Weight card — healing glassmorphism hero -->
+      <div style="margin:16px 16px 12px;border-radius:var(--r);background:var(--glass-bg);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);overflow:hidden;border:1px solid var(--glass-border);box-shadow:var(--glass-shadow),var(--glass-inner)">
+        <div style="background:linear-gradient(160deg,rgba(232,164,141,0.30) 0%,rgba(212,133,106,0.18) 50%,rgba(240,212,238,0.15) 100%);padding:26px 20px 20px;text-align:center;position:relative">
+          <div style="font-size:10px;color:var(--p);letter-spacing:2px;font-weight:700;margin-bottom:14px;text-transform:uppercase;opacity:.7">最新体重</div>
+          <div style="display:flex;align-items:baseline;justify-content:center;gap:6px">
+            <span style="font-size:64px;font-weight:700;color:var(--p);line-height:1;letter-spacing:-2px;font-family:'Noto Serif SC',serif;text-shadow:0 2px 16px rgba(212,133,106,0.22)" id="h-weight">--</span>
+            <span style="font-size:18px;color:var(--p);font-weight:300;opacity:.55">kg</span>
+          </div>
+          <div id="h-weight-delta" style="margin-top:10px;font-size:12px;font-weight:500;min-height:18px;color:var(--p);opacity:.65"></div>
+          <div onclick="switchTab(1)" style="position:absolute;top:18px;right:16px;border:1px solid rgba(212,133,106,0.30);border-radius:20px;padding:5px 14px;font-size:11px;color:var(--p);cursor:pointer;font-weight:600;background:rgba(255,248,244,0.50);backdrop-filter:blur(6px)">记录</div>
+        </div>
+        <svg id="h-sparkline" width="0" height="0" viewBox="0 0 300 44" style="display:none"></svg>
+        <div style="display:flex">
+          <div style="flex:1;padding:16px 8px;text-align:center;border-right:1px solid rgba(220,190,175,0.30)">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase">BMR</div>
+            <div style="font-size:17px;font-weight:700;color:var(--p)" id="h-bmr-val">--</div>
+            <div style="font-size:9px;color:var(--text-muted);margin-top:2px">kcal/天</div>
+          </div>
+          <div style="flex:1;padding:16px 8px;text-align:center;border-right:1px solid rgba(220,190,175,0.30)">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase">运动消耗</div>
+            <div style="font-size:17px;font-weight:700;color:var(--p)" id="h-tdee-val">--</div>
+            <div style="font-size:9px;color:var(--text-muted);margin-top:2px">kcal</div>
+          </div>
+          <div style="flex:1;padding:16px 8px;text-align:center">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase">目标进度</div>
+            <div style="font-size:17px;font-weight:700;color:var(--p)" id="h-goal-pct-val">--%</div>
+            <div style="font-size:9px;color:var(--text-muted);margin-top:2px">减重</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick nav -->
+      <div style="display:flex;gap:10px;padding:0 16px 14px">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--glass-bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--rs);padding:16px 0;border:1px solid var(--glass-border);cursor:pointer;box-shadow:var(--glass-inner);transition:all .2s" onclick="switchTab(1)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span style="font-size:12px;color:var(--text-secondary);font-weight:500">体重</span>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--glass-bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--rs);padding:16px 0;border:1px solid var(--glass-border);cursor:pointer;box-shadow:var(--glass-inner);transition:all .2s" onclick="switchTab(2)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span style="font-size:12px;color:var(--text-secondary);font-weight:500">运动</span>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--glass-bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--rs);padding:16px 0;border:1px solid var(--glass-border);cursor:pointer;box-shadow:var(--glass-inner);transition:all .2s" onclick="switchTab(3)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--p2)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span style="font-size:12px;color:var(--text-secondary);font-weight:500">饮食</span>
+        </div>
+      </div>
+
+      <!-- Calorie card -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div class="ctitle" style="margin:0">今日饮食</div>
+          <span class="tag-badge tag-warn" id="h-cal-tag" style="display:none">接近上限</span>
+        </div>
+        <div style="font-size:28px;font-weight:800;margin-bottom:8px"><span id="h-cal-in">0</span><span style="font-size:13px;color:var(--text-muted);font-weight:400"> / <span id="h-cal-goal">--</span> kcal</span></div>
+        <div class="pw"><div class="pb" id="h-cal-bar" style="width:0%;background:var(--p)"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:6px">
+          <span>已摄入</span>
+          <span><span id="h-gap-label">缺口</span> <span id="h-gap">--</span> kcal</span>
+        </div>
+      </div>
+
+      <!-- Water card -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div class="ctitle" style="margin:0">水分补充</div>
+          <div style="display:flex;gap:6px">
+            <button class="stepbtn" onclick="addWater(-250)" style="width:28px;height:28px;font-size:14px">−</button>
+            <button class="bp bsm" onclick="addWater(250)">+ 250ml</button>
+          </div>
+        </div>
+        <div style="font-size:24px;font-weight:800;margin-bottom:8px">
+          <span id="h-water">0</span>
+          <span style="font-size:13px;color:var(--text-muted);font-weight:400"> / <span id="h-water-goal">2000</span> ml</span>
+        </div>
+        <div class="pw" style="margin-bottom:6px">
+          <div class="pb" style="background:var(--p);transition:width .6s ease" id="h-water-bar"></div>
+        </div>
+        <div class="wpills" id="h-wpills"></div>
+      </div>
+
+      <!-- Water achieved banner -->
+      <div id="water-done-banner" style="display:none;margin:0 16px 14px;background:rgba(212,133,106,0.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:var(--r);padding:16px 18px;text-align:center;font-size:13px;font-weight:600;color:var(--p);border:1px solid rgba(212,133,106,0.25);box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
+        🎉 今日喝水目标已达成！保持好习惯
+      </div>
+
+      <!-- 今日治愈语录 -->
+      <div style="margin:0 16px 16px;border-radius:var(--r);background:linear-gradient(135deg,rgba(232,164,141,0.65) 0%,rgba(212,133,106,0.58) 60%,rgba(200,223,240,0.35) 100%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:20px 22px;position:relative;overflow:hidden;border:1px solid rgba(232,164,141,0.40);box-shadow:0 6px 24px rgba(212,133,106,0.16),inset 0 1px 0 rgba(255,255,255,0.22)">
+        <div style="font-size:10px;color:rgba(255,255,255,0.75);font-weight:700;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:12px">今日语录</div>
+        <div style="font-size:14px;font-weight:500;color:#fff;line-height:1.8;position:relative;z-index:1;text-shadow:0 1px 4px rgba(100,50,30,0.15)" id="h-quote"></div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.60);margin-top:10px" id="h-quote-author"></div>
+        <div onclick="nextQuote()" style="position:absolute;right:16px;bottom:14px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:#fff" title="换一句">↻</div>
+      </div>
+
+    </div>
+
+    <!-- ══ WEIGHT PAGE ══ -->
+    <div class="page" id="pg-weight">
+      <div class="wh-hero">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">最新体重记录</div>
+        <div class="wh-num"><span id="w-cur">--</span> <span style="font-size:18px;color:var(--text-secondary);font-weight:400">kg</span></div>
+        <div id="w-drop" style="display:none"><div class="wh-drop">📉 <span id="w-drop-txt"></span></div></div>
+      </div>
+
+      <div class="card">
+        <div class="ctitle">记录体重</div>
+        <div class="wh-time-row">
+          <button class="tab on" id="wt-m" onclick="selWT('morning')">🌅 早上空腹</button>
+          <button class="tab" id="wt-e" onclick="selWT('evening')">🌙 晚上空腹</button>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:8px">
+          <input class="inp" id="w-inp" type="number" placeholder="体重 kg" step="0.1" style="flex:1">
+          <input class="inp" id="w-date" type="date" style="flex:1">
+          <input class="inp" id="w-time" type="time" style="flex:1">
+        </div>
+        <button class="bp" style="width:100%" onclick="logWeight()">记录</button>
+        <div id="w-today-recs" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card" id="w-goal-card" style="display:none">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">减重目标进度</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+          <div style="font-size:26px;font-weight:700">目标 <span id="w-goal-val">--</span> kg</div>
+          <div style="font-size:28px;font-weight:800;color:var(--p2)" id="w-goal-pct">0%</div>
+        </div>
+        <div class="pw"><div class="pb pg" id="w-goal-bar" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px" id="w-goal-detail">--</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="ctitle" style="margin:0">体重趋势</div>
+          <div style="display:flex;gap:5px" id="w-range-tabs">
+            <button class="tab on bsm" onclick="setWRange(7,this)">7天</button>
+            <button class="tab bsm" onclick="setWRange(30,this)">30天</button>
+            <button class="tab bsm" onclick="setWRange(90,this)">3月</button>
+          </div>
+        </div>
+        <svg id="w-chart" width="100%" height="130" viewBox="0 0 300 130" preserveAspectRatio="none"></svg>
+        <div style="display:flex;justify-content:space-between;padding:4px 0 0" id="w-chart-labels"></div>
+        <div id="w-delta-list" style="margin-top:10px"></div>
+      </div>
+
+      <!-- Formula / Recommendation -->
+      <div class="card">
+        <div class="ctitle">建议摄入计算</div>
+        <div class="formula-box" id="w-formula-box">
+          <div class="formula-line"><span>BMR（基础代谢）</span><span class="formula-val" id="ff-bmr">--</span></div>
+          <div style="font-size:11px;color:var(--text-muted);padding:2px 0 4px">
+            <b style="color:var(--p2)">Mifflin-St Jeor 公式</b>（W=体重kg H=身高cm A=年龄）<br>
+            男：88.362 + 13.397W + 4.799H - 5.677A<br>
+            女：447.593 + 9.247W + 3.098H - 4.330A
+          </div>
+          <div class="formula-line"><span>+ 今日运动消耗</span><span class="formula-val" id="ff-exkcal">+0</span></div>
+          <div class="formula-line" style="border-top:1px solid rgba(220,190,175,0.35);padding-top:6px;margin-top:4px"><strong>今日总消耗</strong><span class="formula-val" id="ff-total" style="color:var(--p)">--</span></div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <div style="flex:1;background:rgba(212,133,106,0.10);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(212,133,106,0.18);border-radius:16px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px">建议摄入</div>
+            <div style="font-size:22px;font-weight:800;color:var(--p)"><span id="w-rec-cal">--</span> <span style="font-size:12px;color:var(--text-muted);font-weight:400">kcal</span></div>
+          </div>
+          <div style="flex:1;background:rgba(212,133,106,0.10);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(212,133,106,0.18);border-radius:16px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px">建议运动</div>
+            <div style="font-size:22px;font-weight:800;color:var(--p)">45 <span style="font-size:12px;color:var(--text-muted);font-weight:400">min</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="ctitle" style="margin:0">历史记录</div>
+          <button class="bo" style="padding:5px 12px;font-size:11px;border-radius:20px" onclick="exportCSV()">导出 CSV</button>
+        </div>
+        <div id="w-hist-list"><div style="text-align:center;padding:16px;color:var(--text-muted);font-size:13px">暂无记录</div></div>
+      </div>
+    </div>
+
+    <!-- ══ EXERCISE PAGE ══ -->
+    <div class="page" id="pg-ex">
+      <div class="ex-head">
+        <div style="display:flex;align-items:center;justify-content:center;gap:0;padding:8px 0 4px">
+          <div style="flex:1;text-align:center;padding:0 12px;border-right:1px solid rgba(220,190,175,0.30)">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase">今日消耗</div>
+            <div>
+              <span style="font-size:36px;font-weight:700;color:var(--p);line-height:1;font-family:'Noto Serif SC',serif" id="ex-today-kcal-big">0</span>
+              <span style="font-size:12px;color:var(--text-muted);margin-left:3px">kcal</span>
+            </div>
+          </div>
+          <div style="flex:1;text-align:center;padding:0 12px">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase">本周累计</div>
+            <div>
+              <span style="font-size:36px;font-weight:700;color:var(--p);line-height:1;font-family:'Noto Serif SC',serif" id="ex-week-kcal-big">0</span>
+              <span style="font-size:12px;color:var(--text-muted);margin-left:3px">kcal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category tabs (3 types) -->
+      <div style="padding:0 16px 6px;font-size:13px;font-weight:700;color:var(--text-secondary)">选择运动类型</div>
+      <div class="ex-cats" id="ex-cats">
+        <div class="ex-cat on" data-cat="dist" onclick="openDrawer('dist')">
+          <div class="cat-icon">🏃</div>
+          <div class="cat-name">有氧运动</div>
+          <div style="font-size:10px;color:var(--text-muted)">跑步骑行等</div>
+        </div>
+        <div class="ex-cat" data-cat="sets" onclick="openDrawer('sets')">
+          <div class="cat-icon">🏋️</div>
+          <div class="cat-name">力量训练</div>
+          <div style="font-size:10px;color:var(--text-muted)">哑铃杠铃等</div>
+        </div>
+        <div class="ex-cat" data-cat="time" onclick="openDrawer('time')">
+          <div class="cat-icon">⏱️</div>
+          <div class="cat-name">综合训练</div>
+          <div style="font-size:10px;color:var(--text-muted)">球类操课等</div>
+        </div>
+      </div>
+
+      <!-- Today log -->
+      <div class="card">
+        <div class="ctitle">今日记录</div>
+        <div id="ex-log-list"><div style="text-align:center;padding:14px;color:var(--text-muted);font-size:13px">暂无记录，点击上方类型开始</div></div>
+        <div id="ex-today-total" style="display:none;text-align:right;font-size:13px;font-weight:700;color:var(--p2);margin-top:8px;padding-top:8px;border-top:1px solid rgba(220,190,175,0.30)"></div>
+      </div>
+
+      <!-- Week trend -->
+      <div class="card">
+        <div class="ctitle" style="margin-bottom:12px">本周趋势</div>
+        <div class="week-bars" id="ex-week-bars"></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0 0" id="ex-week-labels"></div>
+        <!-- Weekly detail list -->
+        <div id="ex-week-detail" style="margin-top:14px;border-top:1px solid rgba(220,190,175,0.30);padding-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ══ DIET PAGE ══ -->
+    <div class="page" id="pg-diet">
+      <div style="padding:18px 16px 0;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:20px;font-weight:800;color:var(--text-primary);font-family:'Noto Serif SC',serif">饮食日记</div>
+        <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--p3),var(--p));border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(212,133,106,0.30),inset 0 1px 0 rgba(255,255,255,0.25)" onclick="openApiKeyModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+      </div>
+
+      <!-- Diet ring card — healing glassmorphism -->
+      <div style="margin:14px 16px 12px;border-radius:var(--r);background:var(--glass-bg);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);padding:20px 16px;border:1px solid var(--glass-border);box-shadow:var(--glass-shadow),var(--glass-inner)">
+        <div style="font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:18px">今日热量</div>
+        <div style="display:flex;align-items:center;gap:18px">
+
+          <!-- Left: donut ring -->
+          <div style="position:relative;width:120px;height:120px;flex-shrink:0">
+            <svg width="120" height="120" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(212,133,106,0.14)" stroke-width="9"/>
+              <circle id="d-ring-consumed" cx="60" cy="60" r="50" fill="none"
+                stroke="url(#ringGrad)" stroke-width="9"
+                stroke-linecap="round" stroke-dasharray="314.2" stroke-dashoffset="314.2"
+                transform="rotate(-90 60 60)" style="transition:stroke-dashoffset .8s ease"/>
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--p3)"/>
+                  <stop offset="100%" stop-color="var(--p)"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none">
+              <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px">还可以吃</div>
+              <div style="font-size:20px;font-weight:700;color:var(--p);line-height:1" id="d-cal-rem">--</div>
+              <div style="font-size:9px;color:var(--text-muted);margin-top:3px">/<span id="d-cal-goal">--</span></div>
+            </div>
+          </div>
+
+          <!-- Right: stat rows -->
+          <div style="flex:1;display:flex;flex-direction:column;gap:12px">
+            <!-- 食物摄入 -->
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+                <span style="font-size:12px;color:var(--text-secondary)">食物摄入</span>
+                <div><span style="font-size:17px;font-weight:700;color:var(--p)" id="d-cal-in">0</span><span style="font-size:10px;color:var(--text-muted);margin-left:2px">kcal</span></div>
+              </div>
+              <div style="height:4px;background:var(--ph);border-radius:99px;overflow:hidden">
+                <div id="d-food-bar" style="height:100%;border-radius:99px;background:var(--p);transition:width .6s ease;width:0%"></div>
+              </div>
+            </div>
+            <!-- 运动消耗 -->
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+                <span style="font-size:12px;color:var(--text-secondary)">运动消耗</span>
+                <div><span style="font-size:17px;font-weight:700;color:var(--p)" id="d-ex-kcal-disp">0</span><span style="font-size:10px;color:var(--text-muted);margin-left:2px">kcal</span></div>
+              </div>
+              <div style="height:4px;background:var(--ph);border-radius:99px;overflow:hidden">
+                <div id="d-ex-bar" style="height:100%;border-radius:99px;background:var(--pa);transition:width .6s ease;width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div id="d-deficit-badge" style="margin-top:12px;text-align:center;font-size:11px;font-weight:600;display:none"></div>
+      </div>
+
+      <div class="ai-banner" onclick="openAI(null)">
+        <div class="ai-top">
+          <div class="ai-cam"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <div><div style="font-size:15px;font-weight:700;color:#fff">AI 拍照识卡</div><div style="font-size:12px;color:rgba(255,255,255,.7);margin-top:2px">一键记录美食热量</div></div>
+        </div>
+        <button style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.32);border-radius:14px;padding:11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;width:100%;letter-spacing:.3px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.15)">立即识别</button>
+      </div>
+
+      <div id="d-meals-container"></div>
+
+      <!-- Daily Calorie History Summary -->
+      <div style="margin:0 16px 14px;background:var(--glass-bg);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);border-radius:var(--r);border:1px solid var(--glass-border);padding:18px;box-shadow:var(--glass-shadow),var(--glass-inner)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--text-secondary);letter-spacing:.5px;text-transform:uppercase">📅 每日摄入汇总</div>
+          <div style="display:flex;gap:6px" id="diet-hist-tabs">
+            <button onclick="setDietHistRange(7,this)" style="padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,var(--p3),var(--p));color:#fff;box-shadow:0 2px 8px rgba(212,133,106,0.25)">近7天</button>
+            <button onclick="setDietHistRange(14,this)" style="padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:inherit;background:rgba(212,133,106,0.10);color:var(--text-secondary);border:1px solid rgba(212,133,106,0.18)">近14天</button>
+            <button onclick="setDietHistRange(30,this)" style="padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:inherit;background:rgba(212,133,106,0.10);color:var(--text-secondary);border:1px solid rgba(212,133,106,0.18)">近30天</button>
+          </div>
+        </div>
+        <!-- Mini bar chart -->
+        <div id="diet-hist-chart" style="display:flex;align-items:flex-end;gap:3px;height:52px;margin-bottom:8px"></div>
+        <div id="diet-hist-xlabels" style="display:flex;justify-content:space-between;margin-bottom:12px"></div>
+        <!-- Stats row -->
+        <div id="diet-hist-stats" style="display:flex;gap:0;border:1px solid rgba(220,190,175,0.30);border-radius:14px;overflow:hidden;margin-bottom:12px"></div>
+        <!-- List -->
+        <div id="diet-hist-list"></div>
+      </div>
+
+      <!-- Water section -->
+      <div style="margin:0 16px 14px;background:var(--glass-bg);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);border-radius:var(--r);border:1px solid var(--glass-border);padding:18px;box-shadow:var(--glass-shadow),var(--glass-inner)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-secondary);letter-spacing:.5px;text-transform:uppercase">水分补充</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px"><span id="d-water">0</span> / <span id="d-water-goal">2000</span> ml</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="stepbtn" onclick="addWater(-250)">−</button>
+            <button class="bp bsm" onclick="addWater(250)">+ 250ml</button>
+          </div>
+        </div>
+        <div class="pw" style="margin-bottom:10px"><div class="pb" style="background:linear-gradient(90deg,var(--p3),var(--p));transition:width .6s ease" id="d-water-bar"></div></div>
+        <div class="wpills" id="d-wpills"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bnav">
+    <div class="bnav-pill">
+      <div class="ni active" id="ni0" onclick="switchTab(0)">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>首页</span>
+      </div>
+      <div class="ni" id="ni1" onclick="switchTab(1)">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>体重</span>
+      </div>
+      <div class="ni" id="ni2" onclick="switchTab(2)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>运动</span>
+      </div>
+      <div class="ni" id="ni3" onclick="switchTab(3)">
+        <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span>饮食</span>
+      </div>
+    </div>
+  </nav>
+</div>
+
+<!-- Steps modal removed -->
+
+<!-- MODAL: Profile -->
+<div class="mo" id="mo-profile" onclick="closeMo('mo-profile')">
+  <div class="ms" onclick.stop>
+    <div class="mh"></div>
+    <div class="mtitle">个人信息</div>
+    <div id="pf-fields"></div>
+    <button class="bp" style="width:100%;margin-top:12px" onclick="saveProfile()">保存</button>
+    <button class="bo" style="width:100%;margin-top:10px" onclick="resetApp()">重置应用数据</button>
+  </div>
+</div>
+
+<!-- MODAL: API Key -->
+<div class="mo" id="mo-apikey" onclick="closeMo('mo-apikey')">
+  <div class="ms" onclick.stop>
+    <div class="mh"></div>
+    <div class="mtitle">API Key 设置</div>
+    <!-- 使用说明 -->
+    <div style="background:var(--green-hint);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--text-secondary);line-height:1.7">
+      <div style="font-weight:700;color:var(--green-dark);margin-bottom:4px">📋 配置说明</div>
+      <div>① 登录 <span style="color:var(--green-dark);font-weight:600">ark.volcengine.com</span></div>
+      <div>② 左侧「API Key 管理」→ 创建并复制 API Key</div>
+      <div>③ 将 API Key 粘贴到下方输入框，点击保存即可</div>
+      <div style="margin-top:4px;color:var(--green-mid);font-weight:600">✓ 推理接入点已内置，无需额外配置</div>
+    </div>
+
+    <div class="fg">
+      <label class="fl">API Key</label>
+      <input class="inp" id="ak-inp" type="password" placeholder="sk-xxxxxxxxxxxxxxxx">
+    </div>
+    <div class="fg">
+      <label class="fl">推理接入点 ID（已内置，可覆盖）</label>
+      <input class="inp" id="ak-ep" type="text" placeholder="ep-20260526151017-x8fls" style="font-size:12px;color:var(--text-muted)">
+      <div style="font-size:11px;color:var(--green-mid);margin-top:4px">✓ 已内置默认接入点，留空即使用内置值</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button class="bp" style="flex:1" onclick="saveApiKey()">保存</button>
+      <button class="bp" id="ak-test-btn" style="flex:1;background:var(--green-mid)" onclick="testApiKey()">🔗 测试连接</button>
+    </div>
+    <div id="ak-test-result" style="font-size:12px;padding:2px 0 8px;min-height:16px;word-break:break-all;line-height:1.5"></div>
+    <button class="bo" style="width:100%" onclick="clearApiKey()">清除配置</button>
+  </div>
+</div>
+
+<!-- MODAL: AI Food -->
+<div class="mo" id="mo-ai" onclick="closeMo('mo-ai')">
+  <div class="ms" onclick.stop>
+    <div class="mh"></div>
+    <!-- Header row: back + title -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <button id="ai-back-btn" onclick="aiGoBack()" style="display:none;width:32px;height:32px;border-radius:50%;background:var(--green-hint);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text-secondary);flex-shrink:0;font-family:inherit">‹</button>
+      <div class="mtitle" style="margin:0;flex:1;text-align:center" id="ai-modal-title">添加食物</div>
+      <div style="width:32px"></div>
+    </div>
+    <!-- Step 1: meal select + action buttons -->
+    <div id="ai-step1">
+      <div style="display:flex;gap:6px;margin-bottom:14px" id="ai-meal-tabs">
+        <button class="tab on" id="ait-breakfast" onclick="selAiMeal('breakfast')">早餐</button>
+        <button class="tab" id="ait-lunch" onclick="selAiMeal('lunch')">午餐</button>
+        <button class="tab" id="ait-dinner" onclick="selAiMeal('dinner')">晚餐</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="bp" style="flex:1" onclick="document.getElementById('ai-file').click()">📷 拍照识别</button>
+        <button class="bo" style="flex:1" onclick="aiShowManual()">✍️ 手动输入</button>
+      </div>
+      <input type="file" id="ai-file" accept="image/*" capture="environment" style="display:none" onchange="handleAiImg(this)">
+    </div>
+    <!-- Step 2: preview + result (hidden initially) -->
+    <div id="ai-step2" style="display:none">
+      <img id="ai-preview" style="width:100%;border-radius:12px;margin-bottom:10px;display:none">
+      <div id="ai-result-area"></div>
+      <button class="bp" id="ai-confirm-btn" style="width:100%;margin-top:12px;display:none" onclick="confirmAi()">添加到餐次</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAWER: Sport picker -->
+<div class="drawer-overlay" id="drw-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drw">
+  <div class="drawer-head">
+    <span id="drw-title" style="font-size:16px;font-weight:700;flex:1">选择运动</span>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="sport-search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="drw-search" type="text" placeholder="搜索运动…" oninput="filterSports(this.value)">
+    </div>
+    <div id="drw-list"></div>
+  </div>
+</div>
+
+<!-- MODAL: Exercise Entry (BottomSheet) -->
+<div class="mo" id="mo-ex" onclick="closeMo('mo-ex')">
+  <div class="ms" onclick.stop>
+    <div class="mh"></div>
+    <div id="ex-entry-content"></div>
+    <button class="bp" style="width:100%;margin-top:14px;font-size:15px;padding:14px" onclick="logExercise()">记录运动</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SPORT DATABASE — 3 categories by input type
+// ═══════════════════════════════════════════════
+const SPORTS = {
+  dist: { // distance + duration
+    label:'有氧运动', icon:'🏃',
+    // kcalPerKm: calories per km per kg bodyweight; 0 = not applicable (no distance input)
+    items:[
+      {name:'户外跑步',   icon:'🏃', met:9.8,  kcalPerKm:1.04},
+      {name:'跑步机跑步', icon:'🏃', met:8.5,  kcalPerKm:0.98},
+      {name:'户外行走',   icon:'🚶', met:3.5,  kcalPerKm:0.72},
+      {name:'跑步机行走', icon:'🚶', met:3.2,  kcalPerKm:0.68},
+      {name:'户外骑行',   icon:'🚴', met:7.5,  kcalPerKm:0.48},
+      {name:'跑步机爬坡', icon:'⛰️', met:8,    kcalPerKm:0, treadmillIncline:true},
+    ]
+  },
+  sets: { // sets + reps + weight
+    label:'力量训练', icon:'🏋️',
+    items:[
+      {name:'哑铃训练',icon:'🏋️',met:4},{name:'壶铃训练',icon:'🔔',met:5},
+      {name:'弹力带训练',icon:'🎽',met:3.5},{name:'杠铃深蹲',icon:'🏋️',met:6},
+      {name:'硬拉',icon:'💪',met:6},{name:'卧推',icon:'🏋️',met:5},
+      {name:'坐姿划船',icon:'🚣',met:4.5},{name:'上拉/下拉',icon:'🤸',met:5},
+      {name:'军事推举',icon:'🙌',met:5},
+      {name:'坐姿推胸器',icon:'🏋️',met:4.5},{name:'高位下拉器',icon:'⬇️',met:5},
+      {name:'坐姿划船机',icon:'🚣',met:4.5},{name:'坐姿推肩器',icon:'🙌',met:4.5},
+      {name:'蝴蝶机',icon:'🦋',met:4},{name:'器械引体向上',icon:'🤸',met:5},
+      {name:'器械上斜推胸',icon:'💪',met:4.5},{name:'直臂夹胸器',icon:'🤲',met:4},
+      {name:'哈克机',icon:'🦵',met:5},{name:'山羊挺身机',icon:'🐐',met:4},
+      {name:'腿屈伸机',icon:'🦵',met:4},{name:'龙门架',icon:'🏗️',met:5},
+      {name:'史密斯架',icon:'🏋️',met:5.5},
+    ]
+  },
+  time: { // duration + intensity
+    label:'综合训练', icon:'⏱️',
+    items:[
+      {name:'跳绳',icon:'🪢',met:11},{name:'动感单车',icon:'🚵',met:9},
+      {name:'瑜伽',icon:'🧘',met:3},{name:'舞蹈',icon:'💃',met:5.5},
+      {name:'健身操',icon:'🤸',met:6},{name:'椭圆机',icon:'⚙️',met:6},
+      {name:'原地高抬腿',icon:'🦵',met:8},{name:'登山机',icon:'⛰️',met:8.5},
+      {name:'跳舞毯训练',icon:'💃',met:7},{name:'拳击',icon:'🥊',met:9},
+      {name:'羽毛球',icon:'🏸',met:7},{name:'乒乓球',icon:'🏓',met:5},
+      {name:'篮球',icon:'🏀',met:8},{name:'足球',icon:'⚽',met:8},
+      {name:'排球',icon:'🏐',met:6},{name:'跆拳道',icon:'🥋',met:10},
+      {name:'攀岩',icon:'🧗',met:9},{name:'HIIT',icon:'⚡',met:12},
+      {name:'有氧搏击',icon:'🥊',met:8},
+      {name:'游泳',icon:'🏊',met:8},
+      {name:'爬楼梯',icon:'🪜',met:6,stairMets:{slow:4.5,normal:6,fast:8}},
+    ]
+  }
+};
+const SPORT_CAT_NAMES={dist:'有氧运动',sets:'力量训练',time:'综合训练'};
+const MEAL_NAMES={breakfast:'早餐',lunch:'午餐',dinner:'晚餐'};
+const MEAL_ICONS={breakfast:'🌅',lunch:'☀️',dinner:'🌙'};
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+const STORE_KEY='hjv3';
+let S = (() => {
+  try { const r=localStorage.getItem(STORE_KEY); if(r) return JSON.parse(r); } catch(e){}
+  return {
+    setup:false,
+    user:{name:'',gender:'male',age:'',height:'',weight:'',goalWeight:'',activity:1.55,waterGoal:2000,apiKey:'',endpointId:'ep-20260526151017-x8fls'},
+    weights:{},   // {ts: {date,time,slot,val}}  keyed by timestamp string
+    exercises:{}, // {dateStr: [{cat,name,icon,kcal,...}]}
+    meals:{},     // {dateStr: {breakfast:[],lunch:[],dinner:[]}}
+    water:{},     // {dateStr: ml}
+    steps:{},     // {dateStr: count}
+    stepGoal:10000
+  };
+})();
+function save(){ try{localStorage.setItem(STORE_KEY,JSON.stringify(S));}catch(e){} }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function dateStr(d){ return d.toISOString().slice(0,10); }
+function nowTime(){ const n=new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+function todayMeals(){ if(!S.meals[todayStr()]) S.meals[todayStr()]={breakfast:[],lunch:[],dinner:[]}; return S.meals[todayStr()]; }
+function todayWater(){ return S.water[todayStr()]||0; }
+function todaySteps(){ return S.steps[todayStr()]||0; }
+function todayExKcal(){ return (S.exercises[todayStr()]||[]).reduce((s,e)=>s+(e.kcal||0),0); }
+
+// BMR / TDEE
+function calcBMR(){
+  const u=S.user, w=parseFloat(u.weight)||70, h=parseFloat(u.height)||170, a=parseInt(u.age)||25;
+  if(u.gender==='male') return 88.362+13.397*w+4.799*h-5.677*a;
+  return 447.593+9.247*w+3.098*h-4.330*a;
+}
+// 今日运动总消耗 = 所有已记录运动项目热量之和
+function calcMovementKcal(){
+  return (S.exercises[todayStr()]||[]).reduce((s,e)=>s+(e.kcal||0),0);
+}
+
+// 建议摄入 = BMR + 运动消耗（不乘运动强度系数）
+function calcRecommended(){ return Math.round(calcBMR()) + calcMovementKcal(); }
+
+// 热量缺口 = BMR + 运动消耗 - 饮食摄入
+function calcGap(){ return calcRecommended() - calIn(); }
+
+// 保留 calcTotalKcal 兼容其他地方调用
+function calcTotalKcal(){ return calcRecommended(); }
+function calIn(){
+  const m=todayMeals();
+  return [...(m.breakfast||[]),...(m.lunch||[]),...(m.dinner||[])].reduce((s,f)=>s+(f.kcal||0),0);
+}
+
+// Latest weight
+function latestWeight(){
+  const entries = Object.values(S.weights);
+  if(!entries.length) return null;
+  entries.sort((a,b)=>new Date(b.date+'T'+(b.time||'00:00'))-new Date(a.date+'T'+(a.time||'00:00')));
+  return entries[0].val;
+}
+
+// ═══════════════════════════════════════════════
+// TOAST + CONFETTI
+// ═══════════════════════════════════════════════
+let _toast;
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(_toast); _toast=setTimeout(()=>t.classList.remove('show'),2400); }
+
+function launchConfetti(){
+  const colors=['#DA7756','#C4603E','#E8956F','#F5DDD6','#ffffff'];
+  for(let i=0;i<28;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    el.style.cssText=`left:${Math.random()*100}vw;top:-10px;background:${colors[i%colors.length]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;animation-delay:${Math.random()*0.6}s;animation-duration:${1.5+Math.random()}s;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 2600);
+  }
+  showToast('🎉 今日喝水目标达成！');
+}
+
+// ═══════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════
+function openMo(id){ document.getElementById(id).classList.add('open'); }
+function closeMo(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.ms').forEach(s=>s.addEventListener('click',e=>e.stopPropagation()));
+
+// ═══════════════════════════════════════════════
+// DRAWER
+// ═══════════════════════════════════════════════
+let _drwCat='dist';
+function openDrawer(cat){
+  _drwCat=cat;
+  // Highlight active cat
+  document.querySelectorAll('.ex-cat').forEach(el=>el.classList.toggle('on',el.dataset.cat===cat));
+  document.getElementById('drw-title').textContent='选择'+SPORTS[cat].label+'运动';
+  document.getElementById('drw-search').value='';
+  renderDrawerList('');
+  document.getElementById('drw-overlay').classList.add('open');
+  document.getElementById('drw').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('drw-overlay').classList.remove('open');
+  document.getElementById('drw').classList.remove('open');
+}
+function renderDrawerList(q){
+  const items=SPORTS[_drwCat].items;
+  const filtered=q?items.filter(s=>s.name.includes(q)):items;
+  document.getElementById('drw-list').innerHTML=filtered.map(s=>`
+    <div class="sli" onclick="pickSport('${_drwCat}','${s.name}')">
+      <span class="sli-icon">${s.icon}</span>
+      <div><div class="sli-name">${s.name}</div><div class="sli-sub">${SPORT_CAT_NAMES[_drwCat]}</div></div>
+    </div>`).join('');
+}
+function filterSports(q){ renderDrawerList(q); }
+
+// ═══════════════════════════════════════════════
+// EXERCISE ENTRY (BottomSheet)
+// ═══════════════════════════════════════════════
+let _exSport=null;
+function pickSport(cat,name){
+  closeDrawer();
+  const item=SPORTS[cat].items.find(s=>s.name===name);
+  _exSport={cat,name,icon:item.icon,met:item.met,kcalPerKm:item.kcalPerKm||0,stairMets:item.stairMets||null,treadmillIncline:item.treadmillIncline||false};
+  openExEntry();
+}
+
+function openExEntry(){
+  _stairSpeed = 'slow'; // 每次打开重置为慢速
+  const s=_exSport;
+  let html=`<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+    <span style="font-size:28px">${s.icon}</span>
+    <div><div style="font-size:17px;font-weight:700">${s.name}</div>
+    <div style="font-size:12px;color:var(--text-muted)">${SPORT_CAT_NAMES[s.cat]}</div></div></div>`;
+
+  if(s.cat==='dist'){
+    if(s.treadmillIncline){
+      // ── 跑步机爬坡：专属 UI，坡度 + 速度 + 时长，无距离 ──
+      html+=`<div class="fg"><label class="fl">运动时长（分钟）</label>
+        <input class="inp" id="ex-dur" type="number" placeholder="分钟" min="1" oninput="calcEstKcal()">
+      </div>
+      <div class="fg">
+        <label class="fl">速度（km/h，1–16）</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="ex-ti-speed" min="1" max="16" step="0.5" value="6" oninput="updateTILabels()">
+          <span id="ex-ti-speed-label" style="font-size:14px;font-weight:700;color:var(--p);min-width:44px;text-align:right">6 km/h</span>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">坡度（%，1–15）</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="ex-ti-grade" min="1" max="15" step="1" value="5" oninput="updateTILabels()">
+          <span id="ex-ti-grade-label" style="font-size:14px;font-weight:700;color:var(--p);min-width:28px;text-align:right">5%</span>
+        </div>
+      </div>`;
+    } else {
+      const _hasKpk = (s.kcalPerKm||0)>0;
+      html+=`<div class="fg"><label class="fl">运动时长（分钟）</label><input class="inp" id="ex-dur" type="number" placeholder="分钟" min="1" oninput="calcEstKcal()"></div>
+      <div class="fg">
+        <label class="fl">运动距离（公里${_hasKpk?'，推荐填写':'，可选'}）</label>
+        ${_hasKpk?`<div style="font-size:11px;color:var(--p2);margin-bottom:6px;background:var(--pa);border-radius:7px;padding:5px 10px">📍 填写公里数后热量将更精准（时间+距离组合计算）</div>`:''}
+        <input class="inp" id="ex-dist" type="number" placeholder="km（可不填）" step="0.01" min="0" oninput="calcEstKcal()">
+      </div>`;
+    }
+  } else if(s.cat==='sets'){
+    html+=`<div class="fg"><label class="fl">组数</label>
+      <div class="stepper"><button class="stepbtn" onclick="stepAdj('ex-sets',-1)">−</button><input class="inp" id="ex-sets" type="number" value="3" min="1" style="width:60px;text-align:center;font-weight:700;color:var(--p)"><button class="stepbtn" onclick="stepAdj('ex-sets',1)">+</button></div></div>
+    <div class="fg"><label class="fl">每组次数</label>
+      <div class="stepper"><button class="stepbtn" onclick="stepAdj('ex-reps',-1)">−</button><input class="inp" id="ex-reps" type="number" value="10" min="1" style="width:60px;text-align:center;font-weight:700;color:var(--p)"><button class="stepbtn" onclick="stepAdj('ex-reps',1)">+</button></div></div>
+    <div class="fg"><label class="fl">负重（kg，可选）</label><input class="inp" id="ex-weight" type="number" placeholder="0" step="0.5" min="0"></div>`;
+  } else {
+    html+=`<div class="fg"><label class="fl">运动时长（分钟）</label><input class="inp" id="ex-dur" type="number" placeholder="分钟" min="1" oninput="calcEstKcal()"></div>
+    <div class="fg">`;
+    if(s.stairMets){
+      // 爬楼梯：专属速度选择，系数固定 慢速4.5 / 正常6 / 快速8
+      html+=`<label class="fl">爬楼速度</label>
+      <div style="display:flex;gap:8px" id="stair-speed-wrap">
+        <button class="tab on" data-speed="slow"   onclick="selStairSpeed(this,'slow')"  style="flex:1">🐢 慢速<br><span style="font-size:10px;opacity:.7">系数 4.5</span></button>
+        <button class="tab"    data-speed="normal" onclick="selStairSpeed(this,'normal')" style="flex:1">🚶 正常<br><span style="font-size:10px;opacity:.7">系数 6.0</span></button>
+        <button class="tab"    data-speed="fast"   onclick="selStairSpeed(this,'fast')"   style="flex:1">🏃 快速<br><span style="font-size:10px;opacity:.7">系数 8.0</span></button>
+      </div>`;
+    } else {
+      html+=`<label class="fl">训练强度</label>
+      <input type="range" id="ex-int" min="0" max="4" value="2" oninput="updateExInt(this)">
+      <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--text-muted)"><span>低强度</span><span id="ex-int-label" style="font-weight:600;color:var(--green-dark)">中度</span><span>超高度</span></div>`;
+    }
+    html+=`</div>`;
+  }
+  html+=`<div style="background:var(--green-hint);border-radius:12px;padding:12px;margin-top:4px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;color:var(--text-secondary)">预计消耗热量</span>
+      <span style="font-size:20px;font-weight:700;color:var(--p)" id="ex-est-kcal">-- kcal</span>
+    </div>
+  </div>`;
+
+  document.getElementById('ex-entry-content').innerHTML=html;
+  openMo('mo-ex');
+  // Scroll sheet to top
+  const mex=document.querySelector('#mo-ex .ms');
+  if(mex) mex.scrollTop=0;
+
+  // init intensity slider gradient
+  const sl=document.getElementById('ex-int');
+  if(sl){ updateExInt(sl); sl.addEventListener('input',()=>calcEstKcal()); }
+  // bind treadmill incline sliders
+  if(s.treadmillIncline){
+    ['ex-ti-speed','ex-ti-grade'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.addEventListener('input',calcEstKcal);
+    });
+    updateTILabels();
+  }
+  // bind inputs for live preview
+  ['ex-dur','ex-dist','ex-sets','ex-reps','ex-weight'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('input',calcEstKcal);
+  });
+  calcEstKcal();
+}
+
+const INT_LABELS=['低强度','较低','中度','较高','超高度'];
+const INT_MULT=[0.7,0.85,1,1.2,1.5];
+
+// 跑步机爬坡滑块标签更新
+function updateTILabels(){
+  const speedEl=document.getElementById('ex-ti-speed');
+  const gradeEl=document.getElementById('ex-ti-grade');
+  const speedLbl=document.getElementById('ex-ti-speed-label');
+  const gradeLbl=document.getElementById('ex-ti-grade-label');
+  if(speedEl&&speedLbl) speedLbl.textContent=parseFloat(speedEl.value).toFixed(1)+' km/h';
+  if(gradeEl&&gradeLbl) gradeLbl.textContent=parseInt(gradeEl.value)+'%';
+  calcEstKcal();
+}
+
+// 爬楼梯速度选择
+let _stairSpeed='slow'; // 默认慢速
+function selStairSpeed(btn, speed){
+  _stairSpeed = speed;
+  document.querySelectorAll('#stair-speed-wrap .tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  calcEstKcal();
+}
+function getStairMet(){
+  if(!_exSport?.stairMets) return _exSport?.met||6;
+  return _exSport.stairMets[_stairSpeed] || 6;
+}
+function updateExInt(el){
+  const v=parseInt(el.value);
+  document.getElementById('ex-int-label').textContent=INT_LABELS[v];
+  const pct=v/4*100;
+  el.style.background=`linear-gradient(to right,var(--green-dark) ${pct}%,var(--green-hint) ${pct}%)`;
+  calcEstKcal();
+}
+
+function stepAdj(id,d){
+  const el=document.getElementById(id);
+  if(el){ el.value=Math.max(1,parseInt(el.value||0)+d); calcEstKcal(); }
+}
+
+function calcEstKcal(){
+  if(!_exSport){ return; }
+  // 体重优先用最新记录体重，其次用初始体重，再次用默认70
+  const bw = (latestWeight()) || parseFloat(S.user.initialWeight||S.user.weight) || 70;
+  const met=_exSport.met;
+  let kcal=0;
+  const cat=_exSport.cat;
+  if(cat==='dist'){
+
+    // ── 跑步机爬坡专属公式 ──────────────────────────────────────────
+    if(_exSport.treadmillIncline){
+      const dur=parseFloat(document.getElementById('ex-dur')?.value)||0;
+      const speedKph=parseFloat(document.getElementById('ex-ti-speed')?.value)||6;
+      const grade=parseInt(document.getElementById('ex-ti-grade')?.value)||5;
+      const el=document.getElementById('ex-est-kcal');
+      if(!dur){if(el)el.textContent='-- kcal';return 0;}
+      // v = 速度(米/分钟) = km/h ÷ 60 × 1000
+      const v = speedKph / 60 * 1000;
+      const G = grade / 100;
+      kcal = Math.round((3.5 + 0.1*v + 1.8*v*G) * bw * dur / 200);
+      if(el) el.textContent = kcal + ' kcal';
+      return kcal;
+    }
+    const dur=parseFloat(document.getElementById('ex-dur')?.value)||0;
+    const dist=parseFloat(document.getElementById('ex-dist')?.value)||0;
+    const kpk=_exSport.kcalPerKm||0;
+    const el=document.getElementById('ex-est-kcal');
+    if(kpk>0){
+      if(dist>0 && dur>0){
+        // ── 速度驱动热量：kcal = bw × dist × k(speed) ──────────────
+        // k 随速度严格单调递增，覆盖全速度区间，确保：
+        //   同距离 时间↓→速度↑→k↑→热量↑  ✓
+        const speedKph = dist / (dur / 60);
+        const nm = (_exSport.name || '');
+        let k; // kcal / (kg · km)
+
+        if(nm.includes('跑')){
+          // ── 跑步（含跑步机）──
+          // 速度区间覆盖 4~20 km/h，全程单调
+          // 4km/h≈0.82  6≈0.86  8≈0.90  10≈0.95  12≈1.01  14≈1.08  16≈1.15
+          k = 0.82 + (speedKph - 4) * 0.018;
+          k = Math.max(0.80, Math.min(1.40, k));
+
+        } else if(nm.includes('骑') || nm.includes('自行车')){
+          // ── 骑行 ──（覆盖 5~35 km/h 全区间单调）
+          // 5km/h≈0.22  10≈0.27  15≈0.33  20≈0.40  25≈0.50  30≈0.62
+          k = 0.17 + speedKph * 0.010 + speedKph * speedKph * 0.00045;
+          k = Math.max(0.20, Math.min(0.90, k));
+
+        } else if(nm.includes('爬坡') || nm.includes('爬山') || nm.includes('徒步')){
+          // ── 爬坡/爬山/徒步：比平路消耗高约30-50% ──
+          // 3km/h≈1.00  4≈1.08  5≈1.17  6≈1.25  7≈1.34  8≈1.42
+          k = 1.00 + (speedKph - 3) * 0.083;
+          k = Math.max(0.95, Math.min(1.80, k));
+
+        } else {
+          // ── 步行（含跑步机行走）──
+          // 3km/h≈0.72  4≈0.76  5≈0.82  6≈0.90  7≈1.00  8≈1.10
+          // 线性拟合：k = 0.68 + speed×0.053
+          k = 0.68 + speedKph * 0.053;
+          k = Math.max(0.68, Math.min(1.20, k));
+        }
+
+        kcal = Math.round(bw * dist * k);
+
+      } else if(dist>0){
+        // 仅填距离（无时长）：用默认速度对应的k估算
+        // 跑步默认10km/h，步行默认5km/h，骑行默认20km/h
+        const nm=_exSport.name||'';
+        let defK;
+        if(nm.includes('跑'))       defK = 0.82 + (10-4)*0.018; // ≈0.93
+        else if(nm.includes('骑'))  defK = 0.40;
+        else if(nm.includes('爬坡')|| nm.includes('徒步')) defK = 1.08;
+        else                        defK = 0.68 + 5*0.053;      // ≈0.945 步行5km/h
+        kcal = Math.round(bw * dist * defK);
+        if(el) el.textContent = kcal + ' kcal（建议补填时长，热量更精准）';
+        return kcal;
+
+      } else if(dur>0){
+        // 仅填时长（无距离）：MET×时间
+        kcal = Math.round(met * bw * (dur / 60));
+        if(el) el.textContent = kcal + ' kcal（建议补填距离，热量更精准）';
+        return kcal;
+
+      } else {
+        if(el) el.textContent = '-- kcal';
+        return 0;
+      }
+    } else {
+      // 无 kcalPerKm（理论上 dist 类都有，保底 MET×时间）
+      const dur2=parseFloat(document.getElementById('ex-dur')?.value)||0;
+      kcal = Math.round(met * bw * (dur2 / 60));
+    }
+  } else if(cat==='sets'){
+    const sets=parseInt(document.getElementById('ex-sets')?.value)||3;
+    const reps=parseInt(document.getElementById('ex-reps')?.value)||10;
+    const wkg=parseFloat(document.getElementById('ex-weight')?.value)||0;
+    // Formula: sets*reps*wkg*0.02 + base time estimate
+    const baseMin=(sets*(reps*3+60))/60; // ~3s per rep + 60s rest
+    kcal=Math.round((met+wkg*0.01)*bw*(baseMin/60));
+  } else {
+    // time 类：时长 + 强度
+    const dur=parseFloat(document.getElementById('ex-dur')?.value)||0;
+    if(_exSport.stairMets){
+      // 爬楼梯专属公式：体重(kg) × 单位耗能系数 × 时长(小时)
+      // 系数：慢速4.5 / 正常6.0 / 快速8.0
+      const stairK = getStairMet();
+      kcal = Math.round(bw * stairK * (dur / 60));
+    } else {
+      const intV=parseInt(document.getElementById('ex-int')?.value??2);
+      kcal=Math.round(met*bw*(dur/60)*INT_MULT[intV]);
+    }
+  }
+  const el=document.getElementById('ex-est-kcal');
+  if(el) el.textContent=kcal+' kcal';
+  return kcal;
+}
+
+function logExercise(){
+  if(!_exSport){ showToast('请先选择运动'); return; }
+  const kcal=calcEstKcal()||0;
+  if(kcal<=0){ showToast('请输入有效数据'); return; }
+  if(!S.exercises[todayStr()]) S.exercises[todayStr()]=[];
+  const entry={cat:_exSport.cat,name:_exSport.name,icon:_exSport.icon,kcal,ts:Date.now()};
+  // Extra fields
+  const cat=_exSport.cat;
+  if(cat==='dist'){
+    entry.dur=parseFloat(document.getElementById('ex-dur')?.value)||0;
+    if(_exSport.treadmillIncline){
+      entry.speed=parseFloat(document.getElementById('ex-ti-speed')?.value)||0;
+      entry.grade=parseInt(document.getElementById('ex-ti-grade')?.value)||0;
+    } else {
+      entry.dist=parseFloat(document.getElementById('ex-dist')?.value)||0;
+    }
+  } else if(cat==='sets'){
+    entry.sets=parseInt(document.getElementById('ex-sets')?.value)||0;
+    entry.reps=parseInt(document.getElementById('ex-reps')?.value)||0;
+    entry.kg=parseFloat(document.getElementById('ex-weight')?.value)||0;
+  } else {
+    entry.dur=parseFloat(document.getElementById('ex-dur')?.value)||0;
+    if(_exSport.stairMets){
+      // 爬楼梯：保存速度标签
+      const speedLabel={slow:'慢速',normal:'正常',fast:'快速'};
+      entry.intensity = speedLabel[_stairSpeed] || '正常';
+      entry.stairCoef = getStairMet();
+    } else {
+      entry.intensity=INT_LABELS[parseInt(document.getElementById('ex-int')?.value??2)];
+    }
+  }
+  S.exercises[todayStr()].push(entry);
+  save();
+  closeMo('mo-ex');
+  showToast(`${_exSport.name} +${kcal} kcal ✓`);
+  renderExPage();
+  renderHome();
+}
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+const PAGE_IDS=['pg-home','pg-weight','pg-ex','pg-diet'];
+const PAGE_TITLES=['治愈之旅','体重记录','运动管理','饮食日记'];
+function switchTab(i){
+  PAGE_IDS.forEach((id,idx)=>{
+    document.getElementById(id).classList.toggle('active',idx===i);
+    document.getElementById('ni'+idx).classList.toggle('active',idx===i);
+  });
+  document.getElementById('app-ttl').textContent=PAGE_TITLES[i];
+  if(i===0) renderHome();
+  else if(i===1){ prefillDateTime(); renderWeightPage(); }
+  else if(i===2) renderExPage();
+  else if(i===3) renderDietPage();
+}
+
+// ═══════════════════════════════════════════════
+// HOME RENDER
+// ═══════════════════════════════════════════════
+function renderHome(){
+  const exKcal=todayExKcal();
+  const movKcal=calcMovementKcal();
+  // Update ex kcal display elements if they exist (removed from home but kept for safety)
+  const hExEl=document.getElementById('h-ex-kcal');
+  const hTotEl=document.getElementById('h-total-kcal');
+  if(hExEl) hExEl.textContent=exKcal;
+  if(hTotEl) hTotEl.textContent=movKcal;
+
+  const rec=calcRecommended(), ci=calIn();
+  const gap=rec-ci;
+  document.getElementById('h-cal-in').textContent=ci;
+  document.getElementById('h-cal-goal').textContent=rec;
+  const gapEl=document.getElementById('h-gap');
+  const gapLabelEl=document.getElementById('h-gap-label');
+  if(gapEl) gapEl.textContent=Math.abs(gap);
+  const calPct=Math.min(ci/Math.max(rec,1)*100,100);
+  const hcb=document.getElementById('h-cal-bar');
+  if(hcb){
+    hcb.style.width=calPct+'%';
+    hcb.style.background='var(--p)';
+  }
+  document.getElementById('h-cal-tag').style.display=calPct>=80?'':'none';
+  if(gapLabelEl) gapLabelEl.textContent=gap>=0?'热量缺口':'热量盈余';
+
+  const lw=latestWeight();
+  document.getElementById('h-weight').textContent=lw?lw.toFixed(1):'--';
+
+  // Weight delta vs initial
+  const deltaEl=document.getElementById('h-weight-delta');
+  if(deltaEl){
+    if(lw){
+      const iw=parseFloat(S.user.initialWeight||S.user.weight)||lw;
+      const diff=lw-iw;
+      if(Math.abs(diff)>=0.05){
+        deltaEl.style.color=diff>0?'rgba(255,255,255,.75)':'rgba(255,255,255,.85)';
+        deltaEl.textContent=(diff>0?'↑ 较初始 +':'↓ 较初始 ')+Math.abs(diff).toFixed(1)+' kg';
+      } else {
+        deltaEl.style.color='rgba(255,255,255,.55)';
+        deltaEl.textContent='与初始体重持平';
+      }
+    } else {
+      deltaEl.style.color='var(--p)'; deltaEl.style.opacity='.4';
+      deltaEl.textContent='前往体重页记录第一次体重';
+    }
+  }
+
+  // BMR / TDEE / goal pct
+  const bmrVal=Math.round(calcBMR());
+  const totalVal=calcTotalKcal();
+  const bmrEl=document.getElementById('h-bmr-val');
+  const tdeeEl=document.getElementById('h-tdee-val');
+  const gpctEl=document.getElementById('h-goal-pct-val');
+  if(bmrEl) bmrEl.textContent=bmrVal.toLocaleString();
+  if(tdeeEl) tdeeEl.textContent=calcMovementKcal().toLocaleString(); // movement only, no TDEE
+  if(gpctEl){
+    const gw=parseFloat(S.user.goalWeight);
+    const iw2=parseFloat(S.user.initialWeight||S.user.weight)||0;
+    if(!isNaN(gw)&&gw>0&&lw&&iw2){
+      const total=Math.abs(iw2-gw)||0.001;
+      const done=Math.max(0,iw2-lw);
+      gpctEl.textContent=Math.round(Math.min(done/total*100,100))+'%';
+    } else {
+      gpctEl.textContent='未设置';
+    }
+  }
+
+  renderSparkline();
+
+  const water=todayWater(), wg=S.user.waterGoal||2000;
+  document.getElementById('h-water').textContent=water;
+  document.getElementById('h-water-goal').textContent=wg;
+  const wPct=Math.min(water/wg*100,100);
+  const hwbEl=document.getElementById('h-water-bar');
+  if(hwbEl){ hwbEl.style.width=wPct+'%'; hwbEl.style.background='var(--p)'; }
+  renderWaterPills('h-wpills',water,wg,true);
+
+  const doneBanner=document.getElementById('water-done-banner');
+  if(doneBanner) doneBanner.style.display=water>=wg?'block':'none';
+}
+
+function renderSparkline(){
+  // Sparkline hidden in home (replaced by quote card). No-op.
+}
+
+function renderWaterPills(id,water,goal,clickable){
+  const el=document.getElementById(id);if(!el)return;
+  const cups=Math.round(goal/250);
+  const filled=Math.min(Math.floor(water/250),cups);
+  const wSvg=`<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+  const onclick=clickable?' onclick="addWater(250)"':'';
+  el.innerHTML=Array.from({length:cups},(_,i)=>{
+    const on=i<filled;
+    return `<div class="wpill ${on?'on':''}"${onclick}>${wSvg.replace('>','stroke="'+(on?'#DA7756':'#F5DDD6')+'">')}</div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// WATER
+// ═══════════════════════════════════════════════
+let _waterAchievedToday=false;
+let _waterAchievedLastDate='';
+function addWater(ml){
+  const cur=todayWater(), goal=S.user.waterGoal||2000;
+  const nw=Math.max(0,cur+ml);
+  S.water[todayStr()]=nw;
+  save();
+  // Update water bar background inline since HTML attr was cleaned
+  const hwb=document.getElementById('h-water-bar');
+  if(hwb) hwb.style.background='var(--p)';
+  const dwb=document.getElementById('d-water-bar');
+  if(dwb) dwb.style.background='var(--p)';
+  if(_waterAchievedLastDate!==todayStr()){ _waterAchievedToday=false; _waterAchievedLastDate=todayStr(); }
+  if(nw>=goal && !_waterAchievedToday){ _waterAchievedToday=true; launchConfetti(); }
+  if(nw<goal) _waterAchievedToday=false;
+  renderHome();
+  renderDietPage();
+  showToast(ml>0?`已补水 ${ml}ml 💧`:`已减少 ${Math.abs(ml)}ml`);
+}
+
+// ═══════════════════════════════════════════════
+// WEIGHT PAGE
+// ═══════════════════════════════════════════════
+let _wt='morning', _wRange=7;
+function selWT(t){
+  _wt=t;
+  document.getElementById('wt-m').classList.toggle('on',t==='morning');
+  document.getElementById('wt-e').classList.toggle('on',t==='evening');
+}
+function setWRange(n,el){
+  _wRange=n;
+  document.querySelectorAll('#w-range-tabs .tab').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  renderWeightPage();
+}
+
+function logWeight(){
+  const v=parseFloat(document.getElementById('w-inp').value);
+  if(isNaN(v)||v<20||v>500){showToast('请输入有效体重');return;}
+  const d=document.getElementById('w-date').value||todayStr();
+  const t=document.getElementById('w-time').value||nowTime();
+  const ts=d+'T'+t;
+  if(!S.weights[ts]) S.weights[ts]={};
+  S.weights[ts]={date:d,time:t,slot:_wt,val:v};
+  if(!S.user.initialWeight) S.user.initialWeight=S.user.weight;
+  S.user.weight=v.toString();
+  save();
+  document.getElementById('w-inp').value='';
+  renderWeightPage(); renderHome();
+  showToast(`${_wt==='morning'?'早上':'晚上'}体重 ${v} kg 已记录 ✓`);
+}
+
+function renderWeightPage(){
+  const lw=latestWeight();
+  document.getElementById('w-cur').textContent=lw?lw.toFixed(1):'--';
+
+  // Drop badge — compare against locked initialWeight
+  const initW=parseFloat(S.user.initialWeight||S.user.weight)||0;
+  const dropEl=document.getElementById('w-drop');
+  const dropTxtEl=document.getElementById('w-drop-txt');
+  if(lw&&initW>0&&dropEl){
+    const diff=initW-lw; // positive = weight lost
+    if(Math.abs(diff)>=0.05){
+      dropEl.style.display='';
+      if(dropTxtEl) dropTxtEl.textContent=diff>0
+        ?`↓ 较初始下降 ${diff.toFixed(1)} kg`
+        :`较初始体重上升 ${Math.abs(diff).toFixed(1)} kg ↑`;
+    } else {
+      dropEl.style.display='';
+      if(dropTxtEl) dropTxtEl.textContent='与初始体重持平';
+    }
+  } else if(dropEl){ dropEl.style.display='none'; }
+
+  // Today recs
+  const todayRecs=Object.values(S.weights).filter(e=>e.date===todayStr()).sort((a,b)=>a.time>b.time?1:-1);
+  document.getElementById('w-today-recs').innerHTML=todayRecs.length?`<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(220,190,175,0.30)">`+todayRecs.map(e=>{
+    const ts=e.date+'T'+(e.time||'00:00');
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(220,190,175,0.20)">
+      <span style="font-size:12px;color:var(--text-muted)">${e.slot==='morning'?'🌅 早上':'🌙 晚上'} ${e.time}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px;font-weight:700;color:var(--p)">${e.val} kg</span>
+        <button onclick="quickEditWeight('${ts}')" style="background:rgba(212,133,106,0.12);border:1px solid rgba(212,133,106,0.22);border-radius:8px;padding:3px 10px;font-size:11px;color:var(--p2);cursor:pointer;font-family:inherit;font-weight:600">修改</button>
+      </div>
+    </div>`;
+  }).join('')+'</div>':'';
+
+  // Goal progress — correct formula
+  const gw=parseFloat(S.user.goalWeight);
+  const iw=parseFloat(S.user.initialWeight||S.user.weight)||lw||70;
+  if(!isNaN(gw)&&gw>0&&lw){
+    document.getElementById('w-goal-card').style.display='';
+    document.getElementById('w-goal-val').textContent=gw.toFixed(1);
+    const totalNeed=Math.abs(iw-gw)||0.001;
+    const done=Math.max(0,(iw-lw)); // positive = lost weight
+    const pct=Math.min(Math.max(done/totalNeed*100,0),100);
+    document.getElementById('w-goal-pct').textContent=Math.round(pct)+'%';
+    document.getElementById('w-goal-bar').style.width=pct+'%';
+    document.getElementById('w-goal-detail').textContent=
+      `初始 ${iw}kg → 目标 ${gw}kg（需减 ${totalNeed.toFixed(1)}kg）→ 当前 ${lw.toFixed(1)}kg（已减 ${done.toFixed(1)}kg）`;
+  } else document.getElementById('w-goal-card').style.display='none';
+
+  // Chart
+  const allEntries=Object.values(S.weights).sort((a,b)=>new Date(a.date+'T'+(a.time||'00:00'))-new Date(b.date+'T'+(b.time||'00:00')));
+  // Get daily vals (prefer evening over morning)
+  const byDay={};
+  allEntries.forEach(e=>{ if(!byDay[e.date]||e.slot==='evening') byDay[e.date]=e.val; });
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-_wRange);
+  const chartData=Object.entries(byDay).filter(([d])=>new Date(d)>=cutoff).sort((a,b)=>a[0]<b[0]?-1:1);
+  renderLineChart('w-chart','w-chart-labels',chartData);
+
+  // Delta list
+  renderDeltaList(chartData);
+
+  // Formula
+  const bmr=Math.round(calcBMR());
+  const exK=todayExKcal();
+  const movK=calcMovementKcal();
+  const rec=calcRecommended();
+  const _qs=id=>document.getElementById(id);
+  if(_qs('ff-bmr')) _qs('ff-bmr').textContent=bmr+' kcal';
+  if(_qs('ff-exkcal')) _qs('ff-exkcal').textContent='+'+movK+' kcal';
+  if(_qs('ff-total')) _qs('ff-total').textContent=rec+' kcal';
+  if(_qs('ff-rec')) _qs('ff-rec').textContent=rec+' kcal';
+  if(_qs('w-rec-cal')) _qs('w-rec-cal').textContent=rec.toLocaleString();
+
+  // History
+  renderWeightHist();
+}
+
+function renderDeltaList(chartData){
+  const el=document.getElementById('w-delta-list');
+  if(!el||chartData.length<2){el&&(el.innerHTML='');return;}
+  const rows=chartData.slice(1).map((item,i)=>{
+    const cur=item[1], prev=chartData[i][1];
+    const d=(cur-prev).toFixed(1);
+    const up=cur>prev;
+    const clr=up?'var(--red)':'var(--green-mid)';
+    const arrow=up?'↑':'↓';
+    return `<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(220,190,175,0.22)">
+      <span style="color:var(--text-muted)">${item[0]}</span>
+      <span style="font-weight:600">${cur} kg</span>
+      <span style="color:${clr};font-weight:700">${arrow} ${Math.abs(parseFloat(d)).toFixed(1)} kg</span>
+    </div>`;
+  });
+  el.innerHTML=rows.join('');
+}
+
+function renderWeightHist(){
+  const el=document.getElementById('w-hist-list');if(!el)return;
+  const entries=Object.values(S.weights).sort((a,b)=>new Date(b.date+'T'+(b.time||'00:00'))-new Date(a.date+'T'+(a.time||'00:00'))).slice(0,40);
+  if(!entries.length){el.innerHTML='<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:13px">暂无记录</div>';return;}
+  el.innerHTML=entries.map((e,i)=>{
+    const tsKey=e.date+'T'+(e.time||'00:00');
+    const slotLabel=e.slot==='morning'?'早上空腹':'晚上空腹';
+    return `<div id="whr-${i}" style="padding:11px 0;border-bottom:1px solid rgba(220,190,175,0.22)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <span style="font-size:15px;font-weight:700;color:var(--p)">${e.val}</span>
+          <span style="font-size:12px;color:var(--text-muted);margin-left:3px">kg</span>
+          <span style="font-size:11px;color:var(--text-muted);margin-left:8px">${slotLabel}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:var(--text-muted)">${e.date} ${e.time||''}</span>
+          <button onclick="showWeightEdit(${i},'${tsKey}')" style="background:rgba(212,133,106,0.10);border:1px solid rgba(212,133,106,0.20);border-radius:8px;padding:4px 10px;font-size:11px;color:var(--p);cursor:pointer;font-family:inherit;font-weight:600">编辑</button>
+          <button onclick="deleteWeight('${tsKey}')" style="background:rgba(212,133,106,0.06);border:1px solid rgba(212,133,106,0.14);border-radius:8px;padding:4px 8px;font-size:11px;color:var(--text-muted);cursor:pointer;font-family:inherit">删除</button>
+        </div>
+      </div>
+      <div id="whe-${i}" style="display:none;margin-top:10px;background:rgba(255,248,244,0.60);backdrop-filter:blur(8px);border:1px solid rgba(212,133,106,0.18);border-radius:14px;padding:14px">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;font-weight:600">修改体重记录</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="whi-${i}" class="inp" type="number" step="0.1" placeholder="kg" value="${e.val}" style="flex:1;font-size:15px;font-weight:700">
+          <button onclick="saveWeightEdit(${i},'${tsKey}')" class="bp" style="padding:10px 16px;font-size:13px">保存</button>
+          <button onclick="cancelWeightEdit(${i})" style="background:rgba(220,190,175,0.25);border:1px solid rgba(220,190,175,0.40);border-radius:10px;padding:10px 12px;font-size:13px;cursor:pointer;color:var(--text-secondary);font-family:inherit">取消</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showWeightEdit(i, tsKey){
+  const editDiv=document.getElementById('whe-'+i);
+  if(!editDiv) return;
+  // Toggle: if already open, close
+  const isOpen=editDiv.style.display==='block';
+  // Close all open editors first
+  document.querySelectorAll('[id^="whe-"]').forEach(d=>d.style.display='none');
+  if(!isOpen) editDiv.style.display='block';
+}
+
+function cancelWeightEdit(i){
+  const editDiv=document.getElementById('whe-'+i);
+  if(editDiv) editDiv.style.display='none';
+}
+
+// Quick edit from today's records (opens full logWeight form pre-filled)
+function quickEditWeight(tsKey){
+  const entry=S.weights[tsKey];
+  if(!entry) return;
+  document.getElementById('w-inp').value=entry.val;
+  document.getElementById('w-date').value=entry.date;
+  document.getElementById('w-time').value=entry.time||'';
+  selWT(entry.slot||'morning');
+  // Delete the old entry so saving creates a fresh one at same time
+  delete S.weights[tsKey];
+  save();
+  renderWeightPage();
+  showToast('请修改后重新记录');
+  // Scroll to top of weight page
+  const pg=document.getElementById('pg-weight');
+  if(pg) pg.scrollTo({top:0,behavior:'smooth'});
+}
+
+function saveWeightEdit(i, tsKey){
+  const inp=document.getElementById('whi-'+i);
+  if(!inp) return;
+  const newVal=parseFloat(inp.value);
+  if(isNaN(newVal)||newVal<20||newVal>500){ showToast('请输入有效体重'); return; }
+  const entry=S.weights[tsKey];
+  if(!entry){ showToast('记录不存在'); return; }
+  entry.val=newVal;
+  // Update current weight if this is the latest entry
+  const latestTs=Object.keys(S.weights).sort().pop();
+  if(tsKey>=latestTs) S.user.weight=newVal.toString();
+  save();
+  renderWeightPage();
+  renderHome();
+  showToast('体重记录已修改 ✓');
+}
+
+function deleteWeight(tsKey){
+  delete S.weights[tsKey];
+  save();
+  renderWeightPage();
+  renderHome();
+  showToast('记录已删除');
+}
+
+function renderLineChart(svgId,labsId,data){
+  const svg=document.getElementById(svgId),labs=document.getElementById(labsId);
+  if(!svg)return;
+  if(data.length<2){svg.innerHTML='<text x="50%" y="55%" text-anchor="middle" fill="#9aaa9f" font-size="12" font-family="sans-serif">暂无足够数据</text>';labs&&(labs.innerHTML='');return;}
+  const vals=data.map(x=>x[1]);
+  const mn=Math.min(...vals)-0.5,mx=Math.max(...vals)+0.5,range=mx-mn;
+  const W=300,H=130,px=20,py=16;
+  const pts=vals.map((v,i)=>{const x=px+(i/(data.length-1))*(W-px*2);const y=py+(mx-v)/range*(H-py*2);return{x,y};});
+  const path=pts.map((p,i)=>i===0?`M${p.x.toFixed(1)},${p.y.toFixed(1)}`:`L${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const area=pts.map((p,i)=>i===0?`M${p.x.toFixed(1)},${H} L${p.x.toFixed(1)},${p.y.toFixed(1)}`:`L${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')+` L${pts[pts.length-1].x.toFixed(1)},${H} Z`;
+  const dots=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#fff" stroke="var(--p)" stroke-width="1.8"/>`).join('');
+  svg.innerHTML=`<defs><linearGradient id="cg${svgId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DA7756" stop-opacity=".14"/><stop offset="100%" stop-color="#DA7756" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#cg${svgId})"/><path d="${path}" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${dots}`;
+  if(labs){const step=Math.max(1,Math.floor(data.length/5));labs.innerHTML=data.map((d,i)=>i%step===0||i===data.length-1?`<span style="font-size:10px;color:var(--text-muted)">${d[0].slice(5)}</span>`:'<span></span>').join('');}
+}
+
+// ═══════════════════════════════════════════════
+// EXERCISE PAGE
+// ═══════════════════════════════════════════════
+function renderExPage(){
+  // Today's kcal summary header
+  const todayK=todayExKcal();
+  const bigEl=document.getElementById('ex-today-kcal-big');
+  if(bigEl) bigEl.textContent=todayK.toLocaleString();
+
+  // This week cumulative
+  const today=new Date();
+  const offs=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(d.getDate()-(6-i));return d;});
+  const weekK=offs.reduce((sum,d)=>{
+    return sum+(S.exercises[dateStr(d)]||[]).reduce((s,e)=>s+(e.kcal||0),0);
+  },0);
+  const weekEl=document.getElementById('ex-week-kcal-big');
+  if(weekEl) weekEl.textContent=weekK.toLocaleString();
+
+  // Sync cat highlight with last selected category
+  document.querySelectorAll('.ex-cat').forEach(el=>el.classList.toggle('on',el.dataset.cat===_drwCat));
+  renderExLog();
+  renderWeekBars();
+}
+
+function renderExLog(){
+  const logs=S.exercises[todayStr()]||[];
+  const el=document.getElementById('ex-log-list');
+  const tot=document.getElementById('ex-today-total');
+  if(!logs.length){
+    el.innerHTML='<div style="text-align:center;padding:14px;color:var(--text-muted);font-size:13px">暂无记录，点击上方类型开始</div>';
+    tot.style.display='none'; return;
+  }
+  const totalK=logs.reduce((s,e)=>s+e.kcal,0);
+  el.innerHTML=logs.map((e,i)=>{
+    let sub='';
+    if(e.cat==='dist') sub=e.speed!=null?`${e.dur}分钟 · ${e.speed}km/h · 坡度${e.grade}%`:`${e.dur}分钟${e.dist?` · ${e.dist}km`:''}`;
+    else if(e.cat==='sets') sub=`${e.sets}组×${e.reps}次${e.kg?' · '+e.kg+'kg':''}`;
+    else sub=`${e.dur}分钟 · ${e.intensity||''}`;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(220,190,175,0.25)">
+      <span style="font-size:20px">${e.icon}</span>
+      <div style="flex:1"><div style="font-size:14px;font-weight:600">${e.name}</div><div style="font-size:11px;color:var(--text-muted)">${sub}</div></div>
+      <div style="font-size:13px;font-weight:700;color:var(--p)">${e.kcal} kcal</div>
+      <button onclick="delExLog(${i})" style="background:rgba(212,133,106,0.10);border:1px solid rgba(212,133,106,0.18);border-radius:8px;padding:4px 9px;cursor:pointer;color:var(--text-muted);font-size:12px">✕</button>
+    </div>`;
+  }).join('');
+  tot.style.display='block';
+  tot.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(220,190,175,0.30)">
+    <div style="font-size:11px;color:var(--text-muted)">${logs.length} 项运动</div>
+    <div style="font-size:14px;font-weight:700;color:var(--p)">今日合计 ${totalK} kcal</div>
+  </div>`;
+}
+
+function delExLog(idx){
+  S.exercises[todayStr()].splice(idx,1);
+  save(); renderExPage(); renderHome(); showToast('记录已删除');
+}
+
+function renderWeekBars(){
+  const today=new Date();
+  const offs=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(d.getDate()-(6-i));return d;});
+  const maxK=Math.max(...offs.map(d=>(S.exercises[dateStr(d)]||[]).reduce((s,e)=>s+e.kcal,0)),1);
+  const dNames=['一','二','三','四','五','六','日'];
+
+  document.getElementById('ex-week-bars').innerHTML=offs.map(d=>{
+    const k=dateStr(d),kcal=(S.exercises[k]||[]).reduce((s,e)=>s+e.kcal,0);
+    const h=Math.max(4,Math.round(kcal/maxK*50));
+    const isT=k===todayStr();
+    return `<div class="wb-wrap"><div class="wb ${isT?'today':''}" style="height:${h}px" title="${kcal} kcal"></div></div>`;
+  }).join('');
+
+  document.getElementById('ex-week-labels').innerHTML=offs.map(d=>{
+    const dw=d.getDay();
+    return `<span style="font-size:10px;color:var(--text-muted)">${dNames[dw===0?6:dw-1]}</span>`;
+  }).join('');
+
+  // Render weekly detail breakdown
+  renderWeekDetail(offs);
+}
+
+function renderWeekDetail(offs){
+  const el=document.getElementById('ex-week-detail');
+  if(!el) return;
+
+  // Collect days that have exercise data, most recent first
+  const rows=offs.slice().reverse().map(d=>{
+    const k=dateStr(d);
+    const logs=S.exercises[k]||[];
+    if(!logs.length) return null;
+    const totalK=logs.reduce((s,e)=>s+(e.kcal||0),0);
+    const isT=k===todayStr();
+    const dw=d.getDay();
+    const dNames=['日','一','二','三','四','五','六'];
+    const label=isT?'今天':`${k.slice(5)} 周${dNames[dw]}`;
+    // Group by sport names
+    const sportSummary=logs.map(e=>e.name).join('、');
+    return `<div style="padding:11px 0;border-bottom:1px solid rgba(220,190,175,0.25)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:700;color:${isT?'var(--p)':'var(--text-primary)'}">
+          ${isT?'📍 ':''}${label}
+        </span>
+        <span style="font-size:14px;font-weight:700;color:var(--p)">${totalK} kcal</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${logs.map(e=>{
+          let detail='';
+          if(e.cat==='dist') detail=e.speed!=null?`${e.dur||0}分钟·${e.speed}km/h·${e.grade}%坡`:`${e.dur||0}分钟${e.dist?'·'+e.dist+'km':''}`;
+          else if(e.cat==='sets') detail=`${e.sets||0}组×${e.reps||0}次`;
+          else detail=`${e.dur||0}分钟`;
+          return `<span style="display:inline-flex;align-items:center;gap:4px;background:rgba(212,133,106,0.10);border:1px solid rgba(212,133,106,0.18);border-radius:20px;padding:4px 11px;font-size:11px;color:var(--text-secondary)">
+            ${e.icon||'💪'} ${e.name} <span style="color:var(--p);font-weight:600">${e.kcal}kcal</span>
+            <span style="color:var(--text-muted)">${detail}</span>
+          </span>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).filter(Boolean);
+
+  if(!rows.length){
+    el.innerHTML='<div style="text-align:center;padding:14px 0;color:var(--text-muted);font-size:13px">本周暂无运动记录</div>';
+    return;
+  }
+  el.innerHTML=rows.join('');
+}
+
+// ═══════════════════════════════════════════════
+// DIET PAGE
+// ═══════════════════════════════════════════════
+function renderDietPage(){
+  const rec=calcRecommended(), ci=calIn(), exK=calcMovementKcal();
+  const rem=Math.max(0, rec-ci);
+  const overBy=ci-rec;
+
+  // Ring: consumed pct rotates the stroke
+  const consumedPct=Math.min(ci/Math.max(rec,1),1);
+  const ringCirc=314.2;
+  const ringEl=document.getElementById('d-ring-consumed');
+  if(ringEl) ringEl.style.strokeDashoffset=(ringCirc*(1-consumedPct)).toFixed(1);
+  // Ring color: red when over limit
+  if(ringEl) ringEl.style.stroke=consumedPct>=1?'var(--p2)':'var(--p)';
+
+  // Stats
+  const calInEl=document.getElementById('d-cal-in');
+  const calGoalEl=document.getElementById('d-cal-goal');
+  const calRemEl=document.getElementById('d-cal-rem');
+  const exDispEl=document.getElementById('d-ex-kcal-disp');
+  if(calInEl) calInEl.textContent=ci;
+  if(calGoalEl) calGoalEl.textContent=rec;
+  if(calRemEl) calRemEl.textContent=rem;
+  if(exDispEl) exDispEl.textContent=exK;
+
+  // Food progress bar (against recommended)
+  const foodBar=document.getElementById('d-food-bar');
+  if(foodBar) foodBar.style.width=Math.min(consumedPct*100,100)+'%';
+
+  // Exercise bar (visual only, max at 500 kcal = 100%)
+  const exBar=document.getElementById('d-ex-bar');
+  if(exBar) exBar.style.width=Math.min(exK/500*100,100)+'%';
+
+  // Status badge
+  const db=document.getElementById('d-deficit-badge');
+  if(db){
+    db.style.display='';
+    if(ci>rec){
+      db.style.cssText='margin-top:12px;text-align:center;font-size:11px;font-weight:600;color:var(--p);background:rgba(212,133,106,0.15);border:1px solid rgba(212,133,106,0.25);border-radius:14px;padding:6px 16px;display:inline-block';
+      db.textContent=`⚠ 超标 ${overBy} kcal`;
+    } else if(ci===rec){
+      db.style.cssText='margin-top:12px;text-align:center;font-size:11px;font-weight:600;color:var(--p);background:rgba(212,133,106,0.10);border:1px solid rgba(212,133,106,0.18);border-radius:14px;padding:6px 16px;display:inline-block';
+      db.textContent='✓ 恰好完成目标';
+    } else {
+      db.style.display='none';
+    }
+  }
+
+  // Meals
+  const meals=todayMeals(),mc=document.getElementById('d-meals-container');
+  mc.innerHTML='';
+  ['breakfast','lunch','dinner'].forEach(mkey=>{
+    const items=meals[mkey]||[],mKcal=items.reduce((s,f)=>s+f.kcal,0);
+    const div=document.createElement('div');div.className='meal-sect';
+    div.innerHTML=`<div class="meal-hdr">
+      <div class="meal-ttl">${MEAL_ICONS[mkey]} ${MEAL_NAMES[mkey]}${mKcal?`<span class="meal-kcal-tag">${mKcal} kcal</span>`:''}</div>
+      <button onclick="openAI('${mkey}')" style="width:30px;height:30px;border-radius:10px;border:1px solid rgba(212,133,106,0.28);background:rgba(212,133,106,0.10);cursor:pointer;font-size:18px;color:var(--p);display:flex;align-items:center;justify-content:center;font-family:inherit;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">+</button>
+    </div>
+    <div class="meal-card">${items.length===0
+      ?`<div class="meal-empty">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:.4;margin-bottom:4px"><path d="M3 2l1.5 1.5M9 2 7.5 3.5M6 2v3"/><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 11a4 4 0 0 1-8 0"/></svg>
+          <span>尚未记录</span>
+        </div>`
+      :items.map((f,i)=>`<div class="meal-item">
+          <div class="meal-emoji">${f.emoji||'🍽️'}</div>
+          <div class="meal-info"><div class="meal-name">${f.name}</div><div class="meal-sub">${f.weight?f.weight+'g · ':''}${f.kcal} kcal</div></div>
+          <div style="font-size:13px;font-weight:600;color:var(--p2)">${f.kcal}</div>
+          <button onclick="delMeal('${mkey}',${i})" style="background:rgba(212,133,106,0.10);border:1px solid rgba(212,133,106,0.18);border-radius:8px;padding:4px 9px;cursor:pointer;color:var(--text-muted);font-size:12px;margin-left:6px">✕</button>
+        </div>`).join('')
+    }</div>`;
+    mc.appendChild(div);
+  });
+
+  renderDietHistory();
+  const water=todayWater(),wg=S.user.waterGoal||2000;
+  document.getElementById('d-water').textContent=water;
+  document.getElementById('d-water-goal').textContent=wg;
+  const _dwb=document.getElementById('d-water-bar');
+  if(_dwb){ _dwb.style.width=Math.min(water/wg*100,100)+'%'; _dwb.style.background='var(--p)'; }
+  renderWaterPills('d-wpills',water,wg,true);
+}
+
+// ═══════════════════════════════════════════════
+// DIET HISTORY SUMMARY
+// ═══════════════════════════════════════════════
+let _dietHistRange = 7;
+function setDietHistRange(n, btn){
+  _dietHistRange = n;
+  document.querySelectorAll('#diet-hist-tabs button').forEach(b=>{
+    const active = b===btn;
+    b.style.background = active ? 'linear-gradient(135deg,var(--p3),var(--p))' : 'rgba(212,133,106,0.10)';
+    b.style.color = active ? '#fff' : 'var(--text-secondary)';
+    b.style.boxShadow = active ? '0 2px 8px rgba(212,133,106,0.25)' : 'none';
+    b.style.border = active ? 'none' : '1px solid rgba(212,133,106,0.18)';
+  });
+  renderDietHistory();
+}
+
+function renderDietHistory(){
+  const chartEl  = document.getElementById('diet-hist-chart');
+  const xlabEl   = document.getElementById('diet-hist-xlabels');
+  const statsEl  = document.getElementById('diet-hist-stats');
+  const listEl   = document.getElementById('diet-hist-list');
+  if(!chartEl) return;
+
+  const today = new Date();
+  const days = Array.from({length:_dietHistRange}, (_,i)=>{
+    const d = new Date(today);
+    d.setDate(d.getDate() - (_dietHistRange - 1 - i));
+    return d;
+  });
+
+  const rec = calcRecommended();
+  const rows = days.map(d=>{
+    const ds = dateStr(d);
+    const m = S.meals[ds] || {breakfast:[],lunch:[],dinner:[]};
+    const kcal = [...(m.breakfast||[]),...(m.lunch||[]),...(m.dinner||[])].reduce((s,f)=>s+(f.kcal||0),0);
+    const bk = (m.breakfast||[]).reduce((s,f)=>s+(f.kcal||0),0);
+    const lk = (m.lunch||[]).reduce((s,f)=>s+(f.kcal||0),0);
+    const dk = (m.dinner||[]).reduce((s,f)=>s+(f.kcal||0),0);
+    const isToday = ds === todayStr();
+    return {ds, d, kcal, bk, lk, dk, isToday};
+  });
+
+  // ── Bar chart ──
+  const maxKcal = Math.max(...rows.map(r=>r.kcal), rec, 1);
+  const BAR_H = 48;
+  chartEl.innerHTML = rows.map(r=>{
+    const h = r.kcal > 0 ? Math.max(4, Math.round(r.kcal/maxKcal*BAR_H)) : 4;
+    const over = r.kcal > rec;
+    const color = r.isToday ? 'var(--p)' : over ? 'var(--p2)' : 'var(--pa)';
+    const opacity = r.kcal === 0 ? '0.3' : '1';
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
+      <div style="width:100%;border-radius:3px 3px 0 0;background:${color};height:${h}px;opacity:${opacity};transition:height .5s ease" title="${r.kcal} kcal"></div>
+    </div>`;
+  }).join('');
+
+  // Goal line overlay (pure visual — drawn as a label)
+  const goalH = Math.round(rec/maxKcal*BAR_H);
+
+  // ── X labels (show every N days to avoid crowding) ──
+  const step = _dietHistRange <= 7 ? 1 : _dietHistRange <= 14 ? 2 : 5;
+  xlabEl.innerHTML = rows.map((r,i)=>{
+    if(i % step !== 0 && i !== rows.length-1) return '<span></span>';
+    const label = r.isToday ? '今天' : `${r.d.getMonth()+1}/${r.d.getDate()}`;
+    return `<span style="font-size:9px;color:${r.isToday?'var(--p)':'var(--text-muted)'};font-weight:${r.isToday?'700':'400'}">${label}</span>`;
+  }).join('');
+
+  // ── Stats row ──
+  const withData = rows.filter(r=>r.kcal>0);
+  const avg = withData.length ? Math.round(withData.reduce((s,r)=>s+r.kcal,0)/withData.length) : 0;
+  const maxDay = withData.length ? withData.reduce((a,b)=>a.kcal>b.kcal?a:b) : null;
+  const minDay = withData.length ? withData.reduce((a,b)=>a.kcal<b.kcal?a:b) : null;
+  const daysOver = rows.filter(r=>r.kcal>rec && r.kcal>0).length;
+  statsEl.innerHTML = [
+    {label:'日均摄入', val: avg ? avg+' kcal' : '--', sub: avg&&rec ? (avg>rec?'↑超标':'↓达标') : ''},
+    {label:'最高一天', val: maxDay ? maxDay.kcal+' kcal' : '--', sub: maxDay ? `${maxDay.d.getMonth()+1}/${maxDay.d.getDate()}` : ''},
+    {label:'超标天数', val: daysOver+'天', sub: `共${_dietHistRange}天`},
+  ].map((s,i)=>`
+    <div style="flex:1;text-align:center;padding:11px 4px;${i>0?'border-left:1px solid rgba(220,190,175,0.30)':''}">
+      <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px">${s.label}</div>
+      <div style="font-size:14px;font-weight:700;color:var(--p)">${s.val}</div>
+      ${s.sub?`<div style="font-size:10px;color:var(--text-muted);margin-top:2px">${s.sub}</div>`:''}
+    </div>`).join('');
+
+  // ── Daily list ──
+  const listRows = rows.slice().reverse(); // newest first
+  if(!withData.length){
+    listEl.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:13px">暂无饮食记录</div>';
+    return;
+  }
+  listEl.innerHTML = listRows.filter(r=>r.kcal>0).map(r=>{
+    const over = r.kcal > rec;
+    const pct = Math.min(r.kcal/Math.max(rec,1)*100, 100);
+    const label = r.isToday ? '今天' : `${r.d.getFullYear()}-${String(r.d.getMonth()+1).padStart(2,'0')}-${String(r.d.getDate()).padStart(2,'0')}`;
+    const barColor = over ? 'var(--p2)' : 'linear-gradient(90deg,var(--p3),var(--p))';
+    return `<div style="padding:11px 0;border-bottom:1px solid rgba(220,190,175,0.22)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px">
+        <span style="font-size:13px;font-weight:${r.isToday?'700':'500'};color:${r.isToday?'var(--p)':'var(--text-primary)'}">${r.isToday?'📍 ':''} ${label}</span>
+        <div style="display:flex;align-items:baseline;gap:6px">
+          <span style="font-size:15px;font-weight:700;color:${over?'var(--p2)':'var(--p)'}">${r.kcal}</span>
+          <span style="font-size:10px;color:var(--text-muted)">kcal</span>
+          ${over?`<span style="font-size:10px;font-weight:600;color:var(--p2);background:rgba(212,133,106,0.15);border:1px solid rgba(212,133,106,0.22);border-radius:8px;padding:1px 8px">超 ${r.kcal-rec}</span>`:''}
+        </div>
+      </div>
+      <div style="height:5px;background:rgba(212,133,106,0.12);border-radius:99px;overflow:hidden;margin-bottom:6px">
+        <div style="height:100%;border-radius:99px;background:${barColor};width:${pct}%;transition:width .6s ease"></div>
+      </div>
+      <div style="display:flex;gap:10px;font-size:11px;color:var(--text-muted)">
+        ${r.bk?`<span>🌅 早 ${r.bk}</span>`:''}
+        ${r.lk?`<span>☀️ 午 ${r.lk}</span>`:''}
+        ${r.dk?`<span>🌙 晚 ${r.dk}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function delMeal(mkey,idx){ todayMeals()[mkey].splice(idx,1); save(); renderDietPage(); renderHome(); }
+
+// ═══════════════════════════════════════════════
+// AI FOOD
+// ═══════════════════════════════════════════════
+let _aiMeal='lunch', _aiPending=[];
+function openAI(meal){
+  _aiMeal=meal||'lunch';
+  _aiPending=[];
+  // Reset to step 1
+  const s1=document.getElementById('ai-step1');
+  const s2=document.getElementById('ai-step2');
+  const area=document.getElementById('ai-result-area');
+  const prev=document.getElementById('ai-preview');
+  const cfm=document.getElementById('ai-confirm-btn');
+  const bkBtn=document.getElementById('ai-back-btn');
+  const titleEl=document.getElementById('ai-modal-title');
+  if(s1) s1.style.display='';
+  if(s2) s2.style.display='none';
+  if(area) area.innerHTML='';
+  if(prev){ prev.style.display='none'; prev.src=''; }
+  if(cfm) cfm.style.display='none';
+  if(bkBtn) bkBtn.style.display='none';
+  if(titleEl) titleEl.textContent=meal?`添加到${MEAL_NAMES[meal]}`:'添加食物';
+  const fileEl=document.getElementById('ai-file');
+  if(fileEl) fileEl.value='';
+  ['breakfast','lunch','dinner'].forEach(m=>{
+    const btn=document.getElementById('ait-'+m);
+    if(btn) btn.classList.toggle('on',m===_aiMeal);
+  });
+  openMo('mo-ai');
+}
+
+function aiGoStep2(title){
+  document.getElementById('ai-step1').style.display='none';
+  document.getElementById('ai-step2').style.display='';
+  const bkEl=document.getElementById('ai-back-btn');
+  if(bkEl){ bkEl.style.display='flex'; }
+  document.getElementById('ai-modal-title').textContent=title||'识别结果';
+}
+
+function aiGoBack(){
+  const get=id=>document.getElementById(id);
+  if(get('ai-step1')) get('ai-step1').style.display='';
+  if(get('ai-step2')) get('ai-step2').style.display='none';
+  if(get('ai-back-btn')) get('ai-back-btn').style.display='none';
+  if(get('ai-modal-title')) get('ai-modal-title').textContent='添加食物';
+  if(get('ai-result-area')) get('ai-result-area').innerHTML='';
+  const prev=get('ai-preview'); if(prev){ prev.style.display='none'; prev.src=''; }
+  if(get('ai-confirm-btn')) get('ai-confirm-btn').style.display='none';
+  const fi=get('ai-file'); if(fi) fi.value='';
+  _aiPending=[];
+}
+
+function aiShowManual(){
+  aiGoStep2('手动添加食物');
+  showManualEntry();
+}
+function selAiMeal(m){ _aiMeal=m; ['breakfast','lunch','dinner'].forEach(k=>document.getElementById('ait-'+k).classList.toggle('on',k===m)); }
+
+// ─── Compress image via Canvas before sending ─────────────────────────
+// Reduces payload size: large photos (3-10MB) → ~200-500KB, well within API limits
+function compressImage(dataUrl, maxPx, quality, callback){
+  const img = new Image();
+  img.onload = function(){
+    let w = img.width, h = img.height;
+    // Scale down if larger than maxPx on either side
+    const scale = Math.min(maxPx / w, maxPx / h, 1);
+    w = Math.round(w * scale);
+    h = Math.round(h * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const out = canvas.toDataURL('image/jpeg', quality);
+    callback(out.split(',')[1], 'image/jpeg');
+  };
+  img.onerror = function(){
+    // Fallback: send original without compression
+    const b64 = dataUrl.split(',')[1];
+    const mt = dataUrl.split(',')[0].includes('png') ? 'image/png' : 'image/jpeg';
+    callback(b64, mt);
+  };
+  img.src = dataUrl;
+}
+
+function handleAiImg(input){
+  if(!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const src = e.target.result;
+    // Show step2 and preview immediately
+    aiGoStep2('AI 识别中');
+    const prev = document.getElementById('ai-preview');
+    if(prev){ prev.src = src; prev.style.display = 'block'; }
+
+    if(!S.user.apiKey){
+      document.getElementById('ai-modal-title').textContent = '手动添加食物';
+      showManualEntry();
+      return;
+    }
+
+    // Compress to max 1200px, quality 0.82 — balances clarity vs payload size
+    // Nutrition label photos need good resolution to read text
+    compressImage(src, 1200, 0.82, function(b64, mt){
+      recognizeFood(b64, mt);
+    });
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function showManualEntry(){
+  const cfmBtn=document.getElementById('ai-confirm-btn');
+  if(cfmBtn) cfmBtn.style.display='none';
+  document.getElementById('ai-result-area').innerHTML=`
+    <div style="background:rgba(212,133,106,0.08);backdrop-filter:blur(8px);border:1px solid rgba(212,133,106,0.18);border-radius:18px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;color:var(--p)">手动添加食物</div>
+      <div class="fg"><label class="fl">食物名称</label><input class="inp" id="mn-name" placeholder="如：白米饭"></div>
+      <div class="fg"><label class="fl">重量 (g)，可选</label><input class="inp" id="mn-weight" type="number" placeholder="克"></div>
+      <div class="fg"><label class="fl">热量 (kcal)</label><input class="inp" id="mn-kcal" type="number" placeholder="大卡"></div>
+      <button class="bp" style="width:100%" onclick="addManual()">添加</button>
+    </div>`;
+}
+
+function addManual(){
+  const nameEl=document.getElementById('mn-name');
+  const kcalEl=document.getElementById('mn-kcal');
+  const weightEl=document.getElementById('mn-weight');
+  const name=(nameEl&&nameEl.value||'').trim();
+  const kcal=parseInt(kcalEl&&kcalEl.value||'');
+  const weight=weightEl&&weightEl.value;
+  if(!name||isNaN(kcal)||kcal<=0){ showToast('请填写食物名称和热量（>0）'); return; }
+  todayMeals()[_aiMeal].push({name,kcal,weight:weight?parseInt(weight):null,emoji:'🍽️'});
+  save(); renderDietPage(); renderHome(); closeMo('mo-ai');
+  showToast(`${name} 已添加到${MEAL_NAMES[_aiMeal]} ✓`);
+}
+
+// ─── XHR helper ──────────────────────────────────────────────────────
+function xhrPost(url, headers, bodyStr, timeoutMs){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',url,true);
+    Object.entries(headers).forEach(([k,v])=>xhr.setRequestHeader(k,v));
+    xhr.timeout=timeoutMs||35000;
+    xhr.ontimeout=()=>reject(new Error('TIMEOUT'));
+    xhr.onerror=()=>reject(new Error('XHR_BLOCKED'));
+    xhr.onload=()=>resolve({ok:xhr.status>=200&&xhr.status<300, status:xhr.status, text:xhr.responseText});
+    xhr.send(bodyStr);
+  });
+}
+
+// ─── Parse model content → food array ────────────────────────────────
+function parseFoodContent(raw){
+  if(!raw||!raw.trim()) return null;
+  const clean=raw.replace(/```json|```/gi,'').trim();
+  const strategies=[
+    ()=>JSON.parse(clean),
+    ()=>{ const m=clean.match(/\[[\s\S]*\]/); return m?JSON.parse(m[0]):null; },
+    ()=>{ const m=clean.match(/\[[\s\S]*/); if(!m)return null; let s=m[0]; const e=s.lastIndexOf(']'); return e>=0?JSON.parse(s.slice(0,e+1)):null; },
+  ];
+  for(const fn of strategies){
+    try{ const r=fn(); if(Array.isArray(r)&&r.length) return r; }catch(e){}
+  }
+  return null;
+}
+
+async function recognizeFood(b64, mt){
+  const area=document.getElementById('ai-result-area');
+  const titleEl=document.getElementById('ai-modal-title');
+
+  function spinner(msg,sub){
+    area.innerHTML=`<div style="text-align:center;padding:32px 16px">
+      <div style="width:50px;height:50px;border:3px solid rgba(212,133,106,0.18);border-top-color:var(--p);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px"></div>
+      <div style="font-size:14px;color:var(--text-secondary);font-weight:500">${msg}</div>
+      ${sub?`<div style="font-size:11px;color:var(--text-muted);margin-top:6px">${sub}</div>`:''}
+    </div>`;
+  }
+
+  function showErr(title, lines){
+    titleEl.textContent='识别失败';
+    const linesHtml=(lines||[]).map(l=>`<div style="margin-top:5px;font-size:11px;color:var(--text-muted);word-break:break-all;line-height:1.5">${l}</div>`).join('');
+    area.innerHTML=`<div style="background:rgba(212,133,106,0.10);border:1px solid rgba(212,133,106,0.22);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
+      <div style="font-size:13px;font-weight:700;color:var(--p);margin-bottom:3px">✕ ${title}</div>
+      ${linesHtml}
+    </div>`;
+    showManualEntry();
+  }
+
+  const apiKey=(S.user.apiKey||'').trim();
+  const endpointId=(S.user.endpointId||'').trim();
+  if(!apiKey){ showErr('未设置 API Key',['请点击右上角 ⚙ 设置 API Key 和接入点 ID']); return; }
+  // 使用用户配置的接入点 ID，若未填则用内置默认值
+  const resolvedEndpointId = endpointId || 'ep-20260526151017-x8fls';
+
+  // model 字段必须是接入点 ID，不能是模型名称
+  const MODEL=resolvedEndpointId;
+  const ENDPOINTS=[
+    'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+  ];
+  const reqBody=JSON.stringify({
+    model: MODEL, // 接入点 ID，如 ep-20240501-xxxxxxxx
+    max_tokens: 600,
+    messages:[{
+      role:'user',
+      content:[
+        {type:'image_url', image_url:{url:`data:${mt};base64,${b64}`, detail:'high'}},
+        {type:'text', text:'请仔细分析图片，识别图中的食物或食品包装标签上的产品名称和营养成分。返回一个 JSON 数组，格式：[{"name":"食品名称","weight":克重数字,"kcal":热量大卡数字,"emoji":"食物emoji"}]。如果是营养成分表请按每100克热量和实际克重换算总热量。只输出JSON数组，不要任何说明或代码块符号。'}
+      ]
+    }]
+  });
+  const headers={'Content-Type':'application/json','Authorization':'Bearer '+apiKey};
+
+  titleEl.textContent='AI 识别中';
+  spinner('正在分析图片…', '已压缩 → 豆包视觉大模型 doubao-1.5-vision-pro-32k');
+
+  let lastMsg='';
+  for(let i=0;i<ENDPOINTS.length;i++){
+    spinner(`识别中 (${i+1}/${ENDPOINTS.length})…`, ENDPOINTS[i].slice(8,40)+'…');
+    try{
+      const res=await xhrPost(ENDPOINTS[i], headers, reqBody, 40000);
+      if(!res.ok){
+        let detail=res.text.slice(0,300);
+        try{ const j=JSON.parse(res.text); detail=j.error?.message||j.message||detail; }catch(e){}
+        lastMsg=`HTTP ${res.status}: ${detail}`;
+        if(res.status===401){ showErr('API Key 无效或未授权',[detail,'请重新检查并设置正确的 API Key','提示：方舟平台 Key 以 "sk-" 或特定格式开头']); return; }
+        if(res.status===400){ showErr('请求格式错误',[detail,'可能是模型名称不正确或图片格式问题']); return; }
+        continue;
+      }
+      let data;
+      try{ data=JSON.parse(res.text); }
+      catch(e){ lastMsg='响应JSON解析失败: '+res.text.slice(0,120); continue; }
+
+      if(data.error){
+        lastMsg='API错误: '+(data.error.message||JSON.stringify(data.error));
+        showErr('API 返回错误',[lastMsg]); return;
+      }
+
+      const raw=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'').trim();
+      if(!raw){
+        // Empty content — check if model refused due to content policy
+        const finishReason=data.choices&&data.choices[0]&&data.choices[0].finish_reason||'';
+        lastMsg=`模型返回空内容 (finish_reason: ${finishReason})`;
+        continue;
+      }
+
+      const foods=parseFoodContent(raw);
+      if(!foods||!foods.length){
+        // Model returned text but not valid JSON food array
+        // Show what it said + let user manually input
+        showErr('模型回复了但未返回食物数据',[
+          '📋 模型原始回复（前400字）：',
+          raw.slice(0,400).replace(/</g,'&lt;'),
+          '→ 这可能是模型格式问题，已为您打开手动输入'
+        ]);
+        return;
+      }
+
+      _aiPending=foods;
+      titleEl.textContent='识别成功 ✓';
+      renderAiResults(foods);
+      return;
+
+    }catch(err){
+      lastMsg=err.message||String(err);
+      if(lastMsg==='TIMEOUT'){ lastMsg='请求超时（40秒）'; continue; }
+      if(lastMsg.includes('XHR_BLOCKED')){
+        showErr('网络请求被阻止',[
+          '在 file:// 协议下，部分浏览器会阻止跨域请求。',
+          '解决方法：用手机系统自带浏览器打开此文件，或将文件放到本地服务器。',
+          '也可以点击"测试连接"确认 API Key 是否正常。'
+        ]);
+        return;
+      }
+    }
+  }
+
+  showErr('识别请求失败',[
+    '错误信息：'+lastMsg,
+    '请确认：① API Key 正确 ② 手机有网络连接 ③ 方舟账户有余额',
+    '可点击设置页面中的"测试连接"按钮进行诊断'
+  ]);
+}
+
+// ─── API connectivity test ────────────────────────────────────────────
+async function testApiKey(){
+  // Read from inputs (modal may still be open) or fall back to saved values
+  const keyEl=document.getElementById('ak-inp');
+  const epEl=document.getElementById('ak-ep');
+  const key=(keyEl?keyEl.value:S.user.apiKey||'').trim();
+  const ep=(epEl?epEl.value:S.user.endpointId||'').trim();
+  const btn=document.getElementById('ak-test-btn');
+  const resultEl=document.getElementById('ak-test-result');
+
+  if(!key){ if(resultEl){resultEl.style.color='var(--red)';resultEl.textContent='✗ 请先填写 API Key';} return; }
+  if(!ep){ if(resultEl){resultEl.style.color='var(--orange)';resultEl.textContent='⚠ 未填推理接入点 ID，将仅测试 Key 有效性';} }
+
+  if(btn){ btn.disabled=true; btn.textContent='测试中…'; }
+  if(resultEl){ resultEl.textContent='正在连接方舟平台…'; resultEl.style.color='var(--text-muted)'; }
+
+  // Use endpoint ID if provided, otherwise use a known text model for key validation
+  const modelToTest=ep||'ep-20260526151017-x8fls';
+  try{
+    const testBody=JSON.stringify({model:modelToTest,max_tokens:10,messages:[{role:'user',content:'hi'}]});
+    const res=await xhrPost('https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+      {'Content-Type':'application/json','Authorization':'Bearer '+key}, testBody, 15000);
+    let info=res.text.slice(0,200);
+    try{ const j=JSON.parse(res.text); info=j.choices?.[0]?.message?.content||j.error?.message||info; }catch(e){}
+    if(res.ok){
+      if(resultEl){
+        resultEl.style.color='var(--green-dark)';
+        resultEl.textContent='✓ 连接成功！接入点 ID 和 API Key 均有效';
+      }
+    } else if(res.status===404){
+      if(resultEl){
+        resultEl.style.color='var(--red)';
+        resultEl.textContent='✗ 404：接入点 ID 不存在或无访问权限，请检查 ep-xxx 是否正确';
+      }
+    } else if(res.status===401){
+      if(resultEl){
+        resultEl.style.color='var(--red)';
+        resultEl.textContent='✗ 401：API Key 无效或已过期';
+      }
+    } else {
+      if(resultEl){
+        resultEl.style.color='var(--red)';
+        resultEl.textContent='✗ HTTP '+res.status+': '+info.slice(0,150);
+      }
+    }
+  }catch(e){
+    if(resultEl){
+      resultEl.style.color='var(--red)';
+      resultEl.textContent='✗ 网络错误：'+(e.message||String(e));
+    }
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='🔗 测试连接'; }
+  }
+}
+
+
+
+function renderAiResults(foods){
+  const area=document.getElementById('ai-result-area');
+  area.innerHTML=`<div style="background:rgba(212,133,106,0.08);backdrop-filter:blur(8px);border:1px solid rgba(212,133,106,0.18);border-radius:18px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
+    <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--p)">✓ 识别完成，可手动调整热量</div>
+    ${foods.map((f,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(220,190,175,0.28)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:600">${f.emoji||'🍽️'} ${f.name}</div>
+        <div style="font-size:11px;color:var(--text-muted)">约 ${f.weight||'?'} g</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <button class="stepbtn" style="width:30px;height:30px;font-size:15px"
+          onclick="ajAiKcal(${i},-10)">−</button>
+        <span style="font-size:14px;font-weight:700;color:var(--p);min-width:54px;text-align:center"
+          id="aik${i}">${f.kcal||0}</span>
+        <button class="stepbtn" style="width:30px;height:30px;font-size:15px"
+          onclick="ajAiKcal(${i},10)">+</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+  document.getElementById('ai-confirm-btn').style.display='block';
+}
+
+function ajAiKcal(i,d){
+  _aiPending[i].kcal=Math.max(0,(_aiPending[i].kcal||0)+d);
+  const el=document.getElementById('aik'+i);
+  if(el) el.textContent=_aiPending[i].kcal;
+}
+
+function confirmAi(){
+  _aiPending.forEach(f=>todayMeals()[_aiMeal].push({name:f.name,kcal:f.kcal,weight:f.weight||null,emoji:f.emoji||'🍽️'}));
+  save(); renderDietPage(); renderHome(); closeMo('mo-ai');
+  showToast(`已添加到${MEAL_NAMES[_aiMeal]} ✓`);
+}
+
+function openApiKeyModal(){
+  const ki=document.getElementById('ak-inp');
+  const ei=document.getElementById('ak-ep');
+  const r=document.getElementById('ak-test-result');
+  if(ki) ki.value=S.user.apiKey||'';
+  if(ei) ei.value=S.user.endpointId||'';
+  if(r){ r.textContent=''; r.style.color=''; }
+  openMo('mo-apikey');
+}
+function saveApiKey(){
+  const key=(document.getElementById('ak-inp')||{}).value||'';
+  const ep=(document.getElementById('ak-ep')||{}).value||'';
+  S.user.apiKey=key.trim();
+  S.user.endpointId=ep.trim();
+  save();
+  closeMo('mo-apikey');
+  if(!S.user.endpointId){
+    showToast('⚠ 已保存 Key，但未填接入点 ID');
+  } else {
+    showToast('配置已保存 ✓');
+  }
+}
+function clearApiKey(){
+  S.user.apiKey=''; S.user.endpointId=''; save();
+  const ki=document.getElementById('ak-inp'); if(ki) ki.value='';
+  const ei=document.getElementById('ak-ep'); if(ei) ei.value='';
+  const r=document.getElementById('ak-test-result'); if(r){ r.textContent=''; }
+  showToast('配置已清除');
+}
+
+// ═══════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════════
+function openProfile(){
+  const u=S.user;
+  document.getElementById('pf-fields').innerHTML=`
+    <div class="fg"><label class="fl">姓名</label><input class="inp" id="pf-name" value="${u.name||''}"></div>
+    <div class="fg"><label class="fl">年龄</label><input class="inp" id="pf-age" type="number" value="${u.age||''}"></div>
+    <div class="fg"><label class="fl">身高 (cm)</label><input class="inp" id="pf-ht" type="number" value="${u.height||''}"></div>
+    <div class="fg"><label class="fl">初始体重 (kg)</label><p style="font-size:11px;color:var(--text-muted);margin-bottom:6px">用于计算 BMR 及减重进度基准，修改后不影响历史记录</p><input class="inp" id="pf-iw" type="number" placeholder="kg" step="0.1" value="${u.initialWeight||u.weight||''}"></div>
+    <div class="fg"><label class="fl">目标体重 (kg)</label><input class="inp" id="pf-gw" type="number" value="${u.goalWeight||''}" step="0.1"></div>
+    <div class="fg"><label class="fl">喝水目标 (ml)</label>
+      <select class="inp" id="pf-wg">
+        ${[2000,2500,3000].map(v=>`<option value="${v}" ${u.waterGoal==v?'selected':''}>${v} ml</option>`).join('')}
+      </select>
+    </div>`;
+  openMo('mo-profile');
+}
+function saveProfile(){
+  S.user.name=document.getElementById('pf-name').value.trim();
+  S.user.age=document.getElementById('pf-age').value;
+  S.user.height=document.getElementById('pf-ht').value;
+  const iw=document.getElementById('pf-iw').value;
+  if(iw) S.user.initialWeight=iw;
+  S.user.goalWeight=document.getElementById('pf-gw').value;
+  S.user.waterGoal=parseInt(document.getElementById('pf-wg').value)||2000;
+  save(); closeMo('mo-profile');
+  document.getElementById('app-av').textContent=S.user.name?S.user.name[0].toUpperCase():'U';
+  renderHome(); renderWeightPage(); showToast('已保存 ✓');
+}
+function resetApp(){ if(!confirm('确认重置？所有数据清除'))return; localStorage.removeItem(STORE_KEY); location.reload(); }
+
+// ═══════════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════════
+function exportCSV(){
+  const rows=[['日期','时间','时段','体重(kg)','运动热量(kcal)','饮食热量(kcal)','喝水(ml)']];
+  const allDates=[...new Set([...Object.keys(S.exercises),...Object.keys(S.meals),...Object.keys(S.water)])].sort();
+  const weightEntries=Object.values(S.weights);
+  allDates.forEach(d=>{
+    const dayWeights=weightEntries.filter(e=>e.date===d);
+    const exK=(S.exercises[d]||[]).reduce((s,e)=>s+e.kcal,0);
+    const m=S.meals[d]||{breakfast:[],lunch:[],dinner:[]};
+    const cal=[...(m.breakfast||[]),...(m.lunch||[]),...(m.dinner||[])].reduce((s,f)=>s+(f.kcal||0),0);
+    const wa=S.water[d]||0;
+    if(dayWeights.length){
+      dayWeights.forEach((e,i)=>rows.push([d,e.time||'',e.slot==='morning'?'早上':'晚上',e.val,i===0?exK:'',i===0?cal:'',i===0?wa:'']));
+    } else {
+      rows.push([d,'','','-',exK,cal,wa]);
+    }
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='治愈之旅'+todayStr()+'.csv';a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV 已导出 ✓');
+}
+
+// ═══════════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════════
+let _obStep=0;
+function obGoto(n){
+  document.querySelectorAll('.ob-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('os'+n).classList.add('active');
+  document.querySelectorAll('.ob-dot').forEach((d,i)=>d.classList.toggle('on',i<=n));
+  document.getElementById('ob-back').style.display=n>0?'block':'none';
+  document.getElementById('ob-next').textContent=n===2?'开始治愈之旅 🌿':'下一步';
+}
+function obBack(){ if(_obStep>0){_obStep--;obGoto(_obStep);} }
+function obNext(){
+  if(_obStep===0){
+    const name=document.getElementById('ob-name').value.trim();
+    if(!name||!document.getElementById('ob-age').value||!document.getElementById('ob-height').value||!document.getElementById('ob-weight').value){showToast('请填写完整信息');return;}
+    S.user.name=name;S.user.age=document.getElementById('ob-age').value;
+    S.user.height=document.getElementById('ob-height').value;
+    const w=parseFloat(document.getElementById('ob-weight').value);
+    S.user.weight=w.toString();
+    S.user.initialWeight=w.toString();
+    // NOTE: initial weight is NOT recorded as a weight log entry
+    // It is used only for BMR/TDEE calculation and goal progress
+  }else if(_obStep===1){
+    S.user.goalWeight=document.getElementById('ob-gw').value||'';
+  }else if(_obStep===2){
+    S.user.apiKey=document.getElementById('ob-apikey').value.trim();
+    const obEp=document.getElementById('ob-endpointid');
+    if(obEp) S.user.endpointId=obEp.value.trim();
+    S.setup=true;save();
+    document.getElementById('ob').classList.add('hide');
+    initApp();return;
+  }
+  _obStep++;obGoto(_obStep);
+}
+function selGender(g){ S.user.gender=g; document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===g)); }
+function selWater(el,v){ S.user.waterGoal=parseInt(v); document.querySelectorAll('#ob-water-opts .wo-opt').forEach(i=>i.classList.remove('on')); el.classList.add('on'); }
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function prefillDateTime(){
+  const wd=document.getElementById('w-date');
+  const wt=document.getElementById('w-time');
+  if(wd&&!wd.value) wd.value=todayStr();
+  if(wt&&!wt.value) wt.value=nowTime();
+}
+function initApp(){
+  document.getElementById('app-av').textContent=S.user.name?S.user.name[0].toUpperCase():'U';
+  prefillDateTime();
+  initQuote();
+  // Ensure progress bar backgrounds are set (they have no bg in static HTML)
+  ['h-water-bar','d-water-bar'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.background='var(--p)';
+  });
+  renderHome();
+}
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+// ─── QUOTES ───────────────────────────────────────────────
+const QUOTES=[
+  {text:'身体是革命的本钱，健康是人生的财富。',author:'治愈格言'},
+  {text:'每一次流汗，都是在为更好的自己铺路。',author:'健康哲学'},
+  {text:'坚持，是对自己最好的爱。',author:'每日鼓励'},
+  {text:'今天的努力，是明天轻盈的体态。',author:'治愈之旅'},
+  {text:'不需要完美，只需要每天进步一点点。',author:'成长智慧'},
+  {text:'你的身体听得见你的心声，给它爱与滋养。',author:'身心哲学'},
+  {text:'健康的生活方式，是送给自己最好的礼物。',author:'治愈格言'},
+  {text:'改变从今天开始，哪怕只是一小步。',author:'行动哲学'},
+  {text:'喝一杯水，是对身体温柔的问候。',author:'生活禅意'},
+  {text:'运动之后的疲惫，是身体在微笑。',author:'运动哲学'},
+  {text:'与其等待，不如立刻行动。每一天都是新的开始。',author:'每日鼓励'},
+  {text:'照顾好自己，才能更好地爱身边的人。',author:'治愈智慧'},
+];
+let _quoteIdx=Math.floor(Math.random()*QUOTES.length);
+function nextQuote(){
+  _quoteIdx=(_quoteIdx+1)%QUOTES.length;
+  const q=QUOTES[_quoteIdx];
+  const el=document.getElementById('h-quote');
+  const au=document.getElementById('h-quote-author');
+  if(el){ el.style.opacity=0; setTimeout(()=>{ el.textContent=q.text; el.style.opacity=1; },200); }
+  if(au){ au.style.opacity=0; setTimeout(()=>{ au.textContent='— '+q.author; au.style.opacity=1; },200); }
+}
+function initQuote(){
+  const q=QUOTES[_quoteIdx];
+  const el=document.getElementById('h-quote');
+  const au=document.getElementById('h-quote-author');
+  if(el) el.textContent=q.text;
+  if(au) au.textContent='— '+q.author;
+}
+
+// Add CSS transition for quote fade
+(function(){
+  const s=document.createElement('style');
+  s.textContent='#h-quote,#h-quote-author{transition:opacity .2s ease}';
+  document.head.appendChild(s);
+})();
+
+if(S.setup){
+  document.getElementById('ob').classList.add('hide');
+  initApp();
+}
+</script>
+</body>
+</html>
